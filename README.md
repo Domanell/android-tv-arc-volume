@@ -171,11 +171,11 @@ help, open **ARC Volume > Debug log**. It shows what ARC Volume sees, so a probl
 without guessing. Use Left/Right on **Page** to switch pages:
 
 - **Events:** every volume change the TV reports, newest first. `VOL 20>21` is the volume index
-  before and after the change; `shown` is the number ARC Volume displays; `key=Y` marks a change
-  that looks like a remote press; `FLAGS=4097` is the TV moving its own value, `FLAGS=256` is the
-  soundbar's report arriving. `SETTLED` and `LEARNED` show when the step is confirmed or learned.
-  Press Volume up a few times with the TV remote, then with the soundbar remote, and read the
-  lines.
+  before and after the change; `shown` is the number ARC Volume displays (with the 0.5 step it can
+  be 20.5); `key=Y` marks a change that looks like a remote press; `FLAGS=4097` is the TV moving
+  its own value, `FLAGS=256` is the soundbar's report arriving. `SETTLED` and `LEARNED` show when
+  the step is confirmed or learned. Press Volume up a few times with the TV remote, then with the
+  soundbar remote, and read the lines.
 - **State:** app version, TV model and Android build, whether the service is running and how it
   was started last, the overlay permission, the auto-start check, the audio outputs, and the main
   HDMI-CEC settings.

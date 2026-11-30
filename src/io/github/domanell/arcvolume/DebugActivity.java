@@ -134,7 +134,9 @@ public class DebugActivity extends Activity {
                 + audio.getStreamMinVolume(AudioManager.STREAM_MUSIC) + ".."
                 + audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + "), muted "
                 + audio.isStreamMute(AudioManager.STREAM_MUSIC) + ", step "
-                + (step == VolumePredictor.UNKNOWN ? VolumePredictor.DEFAULT_STEP : step)
+                + (AppSettings.halfStep(this) ? "0.5"
+                        : String.valueOf(step == VolumePredictor.UNKNOWN
+                                ? VolumePredictor.DEFAULT_STEP : step))
                 + (AppSettings.stepManual(this) ? " manual" : " automatic")
                 + (step == VolumePredictor.UNKNOWN ? " (not found yet)" : "");
     }
