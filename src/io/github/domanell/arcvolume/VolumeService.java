@@ -25,7 +25,7 @@ import android.view.WindowManager;
 
 /**
  * Shows the STREAM_MUSIC index (the soundbar's own volume level reported over CEC)
- * in a short-lived overlay badge whenever it changes.
+ * in a short-lived overlay badge whenever it changes, with a level bar if that is enabled.
  */
 public class VolumeService extends Service {
     private static final String TAG = "ArcVolume";
@@ -96,6 +96,9 @@ public class VolumeService extends Service {
     private long hideAt;
     /** The current burst saw a learning pause, so it must not count as evidence. */
     private boolean burstPaused;
+    /** What the badge shows, so a settings change can redraw the bar. */
+    private int shownVolume;
+    private boolean shownMuted;
 
     /*
      * Static nested class instead of an anonymous one: d8 8.2.2 (build-tools 34.0.0) crashes on
@@ -280,7 +283,7 @@ public class VolumeService extends Service {
                             + " mute=" + (muted ? "Y" : "N") + raw
                     : "MUTE now=" + volume + " mute=" + (muted ? "Y" : "N") + raw);
         }
-        badge.setState(shown, muted);
+        render(shown, muted);
         showOverlay();
         handler.removeCallbacks(settleRunnable);
         handler.postDelayed(settleRunnable, SETTLE_MS);
@@ -306,7 +309,7 @@ public class VolumeService extends Service {
             DebugLog.add("SETTLED now=" + volume + " step=" + predictor.step()
                     + " learn=" + (learn ? "Y" : "N"));
         }
-        badge.setState(volume, muted);
+        render(volume, muted);
         // The badge is down if the position editor paused it meanwhile; bring it back in time.
         if (!overlayAdded && hideAt > SystemClock.uptimeMillis()) {
             showOverlay();
@@ -314,7 +317,7 @@ public class VolumeService extends Service {
     }
 
     private void showPreview() {
-        badge.setState(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
+        render(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
                 audio.isStreamMute(AudioManager.STREAM_MUSIC));
         hideAt = SystemClock.uptimeMillis() + PANEL_TIMEOUT_MS;
         showOverlay();
@@ -334,7 +337,34 @@ public class VolumeService extends Service {
         } else if (AppSettings.KEY_RIGHT_DP.equals(key) || AppSettings.KEY_TOP_DP.equals(key)
                 || AppSettings.KEY_SCALE.equals(key)) {
             applyPlacement();
+        } else if (AppSettings.KEY_BAR.equals(key)) {
+            applyPlacement();
+            render(shownVolume, shownMuted);
+        } else if (AppSettings.KEY_BAR_MAX.equals(key)) {
+            render(shownVolume, shownMuted);
         }
+    }
+
+    private void render(int volume, boolean muted) {
+        shownVolume = volume;
+        shownMuted = muted;
+        badge.setState(volume, muted, barFill(volume));
+    }
+
+    /**
+     * Share of the bar to fill for a level: from the stream minimum up to the saved maximum, or
+     * the stream maximum while that is automatic.
+     */
+    private float barFill(int volume) {
+        int min = audio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
+        int max = AppSettings.barMax(this);
+        if (max == AppSettings.BAR_MAX_AUTO) {
+            max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        }
+        if (max <= min) {
+            return 0;
+        }
+        return Math.max(0f, Math.min(1f, (volume - min) / (float) (max - min)));
     }
 
     private void createOverlayView() {
@@ -353,14 +383,16 @@ public class VolumeService extends Service {
         applyPlacement();
     }
 
-    /** Moves and scales the badge to the saved settings, keeping it fully on screen. */
+    /** Moves, scales and sizes the badge to the saved settings, keeping it fully on screen. */
     private void applyPlacement() {
         int scale = AppSettings.scale(this);
+        boolean bar = AppSettings.bar(this);
         Rect screen = windows.getMaximumWindowMetrics().getBounds();
         Rect frame = VolumeBadgeView.frame(screen.width(), screen.height(),
                 getResources().getDisplayMetrics().density,
-                AppSettings.rightDp(this), AppSettings.topDp(this), scale);
+                AppSettings.rightDp(this), AppSettings.topDp(this), scale, bar);
         badge.setScale(scale);
+        badge.setBar(bar);
         layoutParams.x = frame.left;
         layoutParams.y = frame.top;
         if (overlayAdded) {

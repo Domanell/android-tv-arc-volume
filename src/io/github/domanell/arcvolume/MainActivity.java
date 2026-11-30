@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     private TextView statusDetail;
     private Ui.Row allowRow;
     private Ui.Row positionRow;
+    private Ui.Row barRow;
     private Ui.Row stepRow;
     private Ui.Row permissionsRow;
     private Ui.Row previewRow;
@@ -60,6 +61,9 @@ public class MainActivity extends Activity {
         stepRow = Ui.row(this, "Volume step",
                 v -> startActivity(new Intent(this, StepActivity.class)));
         Ui.add(column, stepRow.view, 8);
+        barRow = Ui.row(this, "Volume bar",
+                v -> startActivity(new Intent(this, BarActivity.class)));
+        Ui.add(column, barRow.view, 8);
         permissionsRow = Ui.row(this, "Permissions and auto-start",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
         Ui.add(column, permissionsRow.view, 8);
@@ -122,6 +126,9 @@ public class MainActivity extends Activity {
 
         positionRow.setSummary((AppSettings.defaultPosition(this)
                 ? "Default position" : "Custom position") + ", " + AppSettings.scale(this) + "%");
+        barRow.setSummary(!AppSettings.bar(this) ? "Off"
+                : AppSettings.barMax(this) == AppSettings.BAR_MAX_AUTO
+                        ? "On, automatic maximum" : "On, full at " + AppSettings.barMax(this));
         int step = AppSettings.step(this);
         stepRow.setSummary((AppSettings.stepManual(this) ? "Manual" : "Automatic") + ", "
                 + (step == VolumePredictor.UNKNOWN

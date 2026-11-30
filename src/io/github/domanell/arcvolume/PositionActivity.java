@@ -11,7 +11,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Position and size editor. A sample badge showing 42 sits at its real overlay coordinates.
+ * Position and size editor. A sample badge showing 42 sits at its real overlay coordinates,
+ * with its level bar if that is enabled.
  * Like TV settings, every change is saved at once and Back just leaves the screen.
  *
  * <p>The panel is one vertical list, so Up/Down is the only focus movement. Left/Right on the
@@ -32,6 +33,7 @@ public class PositionActivity extends Activity {
     private int rightDp;
     private int topDp;
     private int scale;
+    private boolean bar;
     private boolean moving;
     private int moveStartRightDp;
     private int moveStartTopDp;
@@ -42,13 +44,15 @@ public class PositionActivity extends Activity {
         rightDp = AppSettings.rightDp(this);
         topDp = AppSettings.topDp(this);
         scale = AppSettings.scale(this);
+        bar = AppSettings.bar(this);
 
         root = new FrameLayout(this);
         root.setBackgroundColor(Ui.BACKGROUND);
         setContentView(root);
 
         badge = new VolumeBadgeView(this);
-        badge.setState(SAMPLE_VOLUME, false);
+        badge.setState(SAMPLE_VOLUME, false, SAMPLE_VOLUME / 100f);
+        badge.setBar(bar);
         root.addView(badge, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.LEFT));
@@ -209,13 +213,14 @@ public class PositionActivity extends Activity {
         float density = getResources().getDisplayMetrics().density;
         int width = VolumeBadgeView.sizePx(VolumeBadgeView.WIDTH_DP, scale, density);
         int height = VolumeBadgeView.sizePx(VolumeBadgeView.HEIGHT_DP, scale, density);
+        int barOffset = VolumeBadgeView.sizePx(VolumeBadgeView.barOffsetDp(bar), scale, density);
         rightDp = VolumeBadgeView.clamp(rightDp, 0, (int) ((screen.width() - width) / density));
         int halfHeightDp = (int) (screen.height() / 2 / density);
-        topDp = VolumeBadgeView.clamp(topDp, -halfHeightDp,
+        topDp = VolumeBadgeView.clamp(topDp, -halfHeightDp + (int) Math.ceil(barOffset / density),
                 (int) ((screen.height() / 2 - height) / density));
 
         Rect frame = VolumeBadgeView.frame(screen.width(), screen.height(), density,
-                rightDp, topDp, scale);
+                rightDp, topDp, scale, bar);
         int[] origin = new int[2];
         root.getLocationOnScreen(origin);
         FrameLayout.LayoutParams badgeParams = (FrameLayout.LayoutParams) badge.getLayoutParams();

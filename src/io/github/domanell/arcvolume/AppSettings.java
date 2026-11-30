@@ -5,9 +5,9 @@ import android.content.SharedPreferences;
 import android.provider.Settings;
 
 /**
- * Saved app settings: badge position and scale, the soundbar step and its mode, and what the
- * app has seen of auto-start. Shared by the service and the app screens, which run in one
- * process, so the service picks up changes through a preference listener.
+ * Saved app settings: badge position and scale, the volume bar, the soundbar step and its mode,
+ * and what the app has seen of auto-start. Shared by the service and the app screens, which run
+ * in one process, so the service picks up changes through a preference listener.
  */
 final class AppSettings {
     static final String PREFS = "arc_volume";
@@ -21,6 +21,11 @@ final class AppSettings {
     /** Badge top edge, in dp below the vertical screen center (negative is above). */
     static final String KEY_TOP_DP = "badge_top_dp";
     static final String KEY_SCALE = "badge_scale_percent";
+
+    /** True when the badge also shows a vertical bar above the number. */
+    static final String KEY_BAR = "volume_bar";
+    /** Volume level at which the bar is full, or {@link #BAR_MAX_AUTO} for the stream maximum. */
+    static final String KEY_BAR_MAX = "volume_bar_max";
 
     /** Boot count of the last boot whose BOOT_COMPLETED reached the app. */
     static final String KEY_BOOT_BROADCAST = "started_at_boot";
@@ -37,6 +42,7 @@ final class AppSettings {
     static final int MIN_SCALE = 75;
     static final int MAX_SCALE = 150;
     static final int SCALE_STEP = 5;
+    static final int BAR_MAX_AUTO = 0;
 
     private AppSettings() {
     }
@@ -68,6 +74,14 @@ final class AppSettings {
     static int scale(Context context) {
         int scale = prefs(context).getInt(KEY_SCALE, DEFAULT_SCALE);
         return Math.max(MIN_SCALE, Math.min(MAX_SCALE, scale));
+    }
+
+    static boolean bar(Context context) {
+        return prefs(context).getBoolean(KEY_BAR, false);
+    }
+
+    static int barMax(Context context) {
+        return prefs(context).getInt(KEY_BAR_MAX, BAR_MAX_AUTO);
     }
 
     static boolean defaultPosition(Context context) {

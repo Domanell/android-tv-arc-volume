@@ -207,13 +207,24 @@ final class Ui {
      * -1 or +1. Left/Right never move focus out of the row.
      */
     static Row stepperRow(Context context, String title, IntConsumer onStep) {
+        return stepperRow(context, title, (direction, repeats) -> onStep.accept(direction));
+    }
+
+    /** Receives a stepper press: -1 or +1, and how many key repeats came before it. */
+    interface StepListener {
+        /** {@code repeats} is 0 for the first press and grows while the key is held. */
+        void onStep(int direction, int repeats);
+    }
+
+    static Row stepperRow(Context context, String title, StepListener onStep) {
         Row row = row(context, title, null);
         row.view.setOnKeyListener((v, keyCode, event) -> {
             if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
                 return false;
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                onStep.accept(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+                onStep.onStep(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1,
+                        event.getRepeatCount());
             }
             return true;
         });
