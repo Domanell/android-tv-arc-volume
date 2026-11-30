@@ -4,6 +4,7 @@
 # Runs on Linux, macOS and Windows (Git Bash).
 #
 # Usage: bash build.sh [version]      version defaults to the VERSION file, e.g. 1.2.3
+#        bash build.sh 1.4.0-beta.1   test build of the coming 1.4.0 (beta 1 to 9, only for x.y.0)
 #
 # Signing: with ARC_KEYSTORE and ARC_KEYSTORE_PASS set, the APK is signed with that release key
 # (alias ARC_KEY_ALIAS, default "arc-volume"). Otherwise a local debug.keystore is created and used.
@@ -15,12 +16,21 @@ PLATFORM=android-34
 cd "$(dirname "$0")"
 
 version="${1:-$(tr -d '[:space:]' < VERSION)}"
-if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-    echo "Version must look like 1.2.3, got: $version" >&2
+if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-beta\.([1-9]))?$ ]]; then
+    echo "Version must look like 1.2.3 or 1.2.0-beta.1, got: $version" >&2
     exit 1
 fi
 # 1.2.3 -> 10203; each part must stay below 100.
 version_code=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
+# 1.2.0-beta.N gets a code just below 1.2.0 (10200 - 10 + N), above every 1.1.x release, so it
+# updates the last release and the final 1.2.0 updates it.
+if [ -n "${BASH_REMATCH[4]}" ]; then
+    if [ "${BASH_REMATCH[3]}" != 0 ]; then
+        echo "A beta version must end in .0 before the suffix, got: $version" >&2
+        exit 1
+    fi
+    version_code=$((version_code - 10 + BASH_REMATCH[5]))
+fi
 
 case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*)

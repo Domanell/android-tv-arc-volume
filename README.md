@@ -206,7 +206,11 @@ bash (Git Bash on Windows). No Gradle.
 ```sh
 bash build.sh            # version from the VERSION file
 bash build.sh 1.2.3      # explicit version
+bash build.sh 1.4.0-beta.1   # test build of the coming 1.4.0 (beta 1 to 9, only for x.y.0)
 ```
+
+A beta build has a version code just below the final release, so it updates the last release
+and the final release updates it.
 
 The APK is written to `build/arc-volume-<version>.apk` and signed with a local debug key. For a
 release key, set `ARC_KEYSTORE`, `ARC_KEYSTORE_PASS` and optionally `ARC_KEY_ALIAS`.
