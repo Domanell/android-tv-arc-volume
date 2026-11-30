@@ -16,6 +16,12 @@ final class AppSettings {
     /** True when the user fixed the step; observations then never replace it. */
     static final String KEY_STEP_MANUAL = "step_manual";
 
+    /**
+     * True when the soundbar moves in half steps. Only used together with a manual step: the
+     * number then moves by 0.5 per remote press (see HalfStepTracker).
+     */
+    static final String KEY_STEP_HALF = "step_half";
+
     /** Badge right edge, in dp from the right screen edge. */
     static final String KEY_RIGHT_DP = "badge_right_dp";
     /** Badge top edge, in dp below the vertical screen center (negative is above). */
@@ -61,6 +67,11 @@ final class AppSettings {
 
     static boolean stepManual(Context context) {
         return prefs(context).getBoolean(KEY_STEP_MANUAL, false);
+    }
+
+    /** Whether the half-step mode is in effect: it needs the manual step mode. */
+    static boolean halfStep(Context context) {
+        return stepManual(context) && prefs(context).getBoolean(KEY_STEP_HALF, false);
     }
 
     static int rightDp(Context context) {

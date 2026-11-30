@@ -65,6 +65,7 @@ public class VolumeService extends Service {
     private static final String EXTRA_PREV_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
     private static final String EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE";
     private static final String EXTRA_TYPE_ALIAS = "android.media.EXTRA_VOLUME_STREAM_TYPE_ALIAS";
+    private static final String EXTRA_FLAGS = "android.media.EXTRA_VOLUME_FLAGS";
 
     /*
      * Pauses set by the app screens, which run in this process on the main thread: the position
@@ -92,12 +93,14 @@ public class VolumeService extends Service {
     private WindowManager.LayoutParams layoutParams;
     private boolean overlayAdded;
     private VolumePredictor predictor;
+    /** Set while the half-step mode is on; it then replaces the predictor. */
+    private HalfStepTracker halfTracker;
     private long lastKeyPressAt = Long.MIN_VALUE / 2;
     private long hideAt;
     /** The current burst saw a learning pause, so it must not count as evidence. */
     private boolean burstPaused;
-    /** What the badge shows, so a settings change can redraw the bar. */
-    private int shownVolume;
+    /** What the badge shows, in half-units, so a settings change can redraw the bar. */
+    private int shownHalves;
     private boolean shownMuted;
 
     /*
@@ -193,6 +196,7 @@ public class VolumeService extends Service {
                 step, step != VolumePredictor.UNKNOWN, !AppSettings.stepManual(this),
                 audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
                 audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        applyHalfMode();
         createOverlayView();
         AppSettings.prefs(this).registerOnSharedPreferenceChangeListener(settingsListener);
         RestartJobService.schedule(this);
@@ -255,11 +259,20 @@ public class VolumeService extends Service {
         int volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
         boolean muted = audio.isStreamMute(AudioManager.STREAM_MUSIC);
         long now = SystemClock.uptimeMillis();
-        int shown = volume;
+        int levelHalves = 2 * volume;
         boolean keyPress = false;
         if (ACTION_VOLUME_CHANGED.equals(action)) {
-            shown = predictor.onIndex(volume);
-            keyPress = predictor.wasKeyPress();
+            if (halfTracker != null) {
+                int flags = flagsOf(intent);
+                levelHalves = halfTracker.onIndex(intent.getIntExtra(EXTRA_PREV_VALUE, volume),
+                        volume, flags);
+                keyPress = HalfStepTracker.isKeyPress(flags);
+            } else {
+                levelHalves = 2 * predictor.onIndex(volume);
+                keyPress = predictor.wasKeyPress();
+            }
+        } else if (halfTracker != null) {
+            levelHalves = halfTracker.shown();
         }
         if (keyPress) {
             lastKeyPressAt = now;
@@ -271,19 +284,20 @@ public class VolumeService extends Service {
             burstPaused = true;
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Log.d(TAG, action + ": stream=" + volume + " muted=" + muted + " shown=" + shown
-                    + " key=" + keyPress + " hideIn=" + (hideAt - now));
+            Log.d(TAG, action + ": stream=" + volume + " muted=" + muted + " shown="
+                    + label(levelHalves) + " key=" + keyPress + " hideIn=" + (hideAt - now)
+                    + " extras=" + intent.getExtras());
         }
         if (DebugLog.recording()) {
             String raw = DebugLog.extras(intent, EXTRA_STREAM_TYPE, EXTRA_PREV_VALUE, EXTRA_VALUE,
                     EXTRA_TYPE_ALIAS);
             DebugLog.add(ACTION_VOLUME_CHANGED.equals(action)
                     ? "VOL " + intent.getIntExtra(EXTRA_PREV_VALUE, -1) + ">" + volume
-                            + " shown=" + shown + " key=" + (keyPress ? "Y" : "N")
+                            + " shown=" + label(levelHalves) + " key=" + (keyPress ? "Y" : "N")
                             + " mute=" + (muted ? "Y" : "N") + raw
                     : "MUTE now=" + volume + " mute=" + (muted ? "Y" : "N") + raw);
         }
-        render(shown, muted);
+        renderHalves(levelHalves, muted);
         showOverlay();
         handler.removeCallbacks(settleRunnable);
         handler.postDelayed(settleRunnable, SETTLE_MS);
@@ -294,6 +308,15 @@ public class VolumeService extends Service {
         boolean muted = audio.isStreamMute(AudioManager.STREAM_MUSIC);
         boolean learn = !learningPaused && !burstPaused;
         burstPaused = false;
+        if (halfTracker != null) {
+            int halves = halfTracker.settle(volume);
+            if (DebugLog.recording()) {
+                DebugLog.add("SETTLED now=" + volume + " shown=" + label(halves) + " half-step");
+            }
+            renderHalves(halves, muted);
+            restoreOverlay();
+            return;
+        }
         if (predictor.settle(volume, learn)) {
             AppSettings.prefs(this).edit()
                     .putInt(AppSettings.KEY_STEP, predictor.step()).apply();
@@ -310,7 +333,11 @@ public class VolumeService extends Service {
                     + " learn=" + (learn ? "Y" : "N"));
         }
         render(volume, muted);
-        // The badge is down if the position editor paused it meanwhile; bring it back in time.
+        restoreOverlay();
+    }
+
+    /** The badge is down if the position editor paused it meanwhile; bring it back in time. */
+    private void restoreOverlay() {
         if (!overlayAdded && hideAt > SystemClock.uptimeMillis()) {
             showOverlay();
         }
@@ -334,28 +361,62 @@ public class VolumeService extends Service {
                 Log.i(TAG, "step set to " + predictor.step() + " determined=" + determined
                         + " learning=" + learning);
             }
+            applyHalfMode();
+        } else if (AppSettings.KEY_STEP_HALF.equals(key)) {
+            applyHalfMode();
         } else if (AppSettings.KEY_RIGHT_DP.equals(key) || AppSettings.KEY_TOP_DP.equals(key)
                 || AppSettings.KEY_SCALE.equals(key)) {
             applyPlacement();
         } else if (AppSettings.KEY_BAR.equals(key)) {
             applyPlacement();
-            render(shownVolume, shownMuted);
+            renderHalves(shownHalves, shownMuted);
         } else if (AppSettings.KEY_BAR_MAX.equals(key)) {
-            render(shownVolume, shownMuted);
+            renderHalves(shownHalves, shownMuted);
         }
     }
 
+    /** Starts or stops the half-step mode to match the settings. */
+    private void applyHalfMode() {
+        boolean half = AppSettings.halfStep(this);
+        if (half && halfTracker == null) {
+            halfTracker = new HalfStepTracker(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
+                    audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
+                    audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            Log.i(TAG, "half-step mode on");
+        } else if (!half && halfTracker != null) {
+            halfTracker = null;
+            Log.i(TAG, "half-step mode off");
+        }
+    }
+
+    /**
+     * The flags of a volume broadcast, or {@link HalfStepTracker#NO_FLAGS} when the TV adds
+     * none. Stock Android does not put them in this broadcast; TCL firmware does.
+     */
+    private static int flagsOf(Intent intent) {
+        return intent.getIntExtra(EXTRA_FLAGS, HalfStepTracker.NO_FLAGS);
+    }
+
+    /** A level in half-units as text: "52" or "52.5". */
+    static String label(int halves) {
+        return halves % 2 == 0 ? String.valueOf(halves / 2) : (halves / 2) + ".5";
+    }
+
     private void render(int volume, boolean muted) {
-        shownVolume = volume;
+        renderHalves(2 * volume, muted);
+    }
+
+    private void renderHalves(int halves, boolean muted) {
+        shownHalves = halves;
         shownMuted = muted;
-        badge.setState(volume, muted, barFill(volume));
+        badge.setState(label(halves), muted, barFill(halves / 2f));
     }
 
     /**
      * Share of the bar to fill for a level: from the stream minimum up to the saved maximum, or
      * the stream maximum while that is automatic.
      */
-    private float barFill(int volume) {
+    private float barFill(float volume) {
         int min = audio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
         int max = AppSettings.barMax(this);
         if (max == AppSettings.BAR_MAX_AUTO) {

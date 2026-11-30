@@ -22,6 +22,7 @@ public class StepActivity extends Activity {
     private int maxStep;
     private Ui.Row autoRow;
     private Ui.Row stepRow;
+    private Ui.Row calibrateRow;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,7 +41,7 @@ public class StepActivity extends Activity {
         Ui.add(column, autoRow.view, Ui.SECTION);
         stepRow = Ui.stepperRow(this, "Step per press", this::changeStep);
         Ui.add(column, stepRow.view, Ui.GAP);
-        Ui.Row calibrateRow = Ui.row(this, "Measure step now", v -> startActivityForResult(
+        calibrateRow = Ui.row(this, "Measure step now", v -> startActivityForResult(
                 new Intent(this, CalibrationActivity.class), REQUEST_CALIBRATION));
         calibrateRow.setSummary("Instead of waiting: press Volume up "
                 + StepCalibration.MATCHES_NEEDED + " times with short pauses.");
@@ -83,16 +84,31 @@ public class StepActivity extends Activity {
     private void toggleAuto() {
         boolean manual = !AppSettings.stepManual(this);
         SharedPreferences.Editor editor = AppSettings.prefs(this).edit()
-                .putBoolean(AppSettings.KEY_STEP_MANUAL, manual);
+                .putBoolean(AppSettings.KEY_STEP_MANUAL, manual)
+                .putBoolean(AppSettings.KEY_STEP_HALF, false);
         if (manual) {
             editor.putInt(AppSettings.KEY_STEP, currentStep());
         }
         editor.apply();
     }
 
+    /**
+     * The stepper runs 0.5, 1, 2, 3, ...; 0.5 is a step of 1 with the half-step flag set, so
+     * it exists only in the manual mode.
+     */
     private void changeStep(int direction) {
-        int step = VolumeBadgeView.clamp(currentStep() + direction, 1, maxStep);
-        AppSettings.prefs(this).edit().putInt(AppSettings.KEY_STEP, step).apply();
+        SharedPreferences.Editor editor = AppSettings.prefs(this).edit();
+        if (AppSettings.halfStep(this)) {
+            if (direction > 0) {
+                editor.putBoolean(AppSettings.KEY_STEP_HALF, false);
+            }
+        } else if (direction < 0 && currentStep() == 1) {
+            editor.putBoolean(AppSettings.KEY_STEP_HALF, true);
+        } else {
+            editor.putInt(AppSettings.KEY_STEP,
+                    VolumeBadgeView.clamp(currentStep() + direction, 1, maxStep));
+        }
+        editor.apply();
     }
 
     private int currentStep() {
@@ -102,6 +118,7 @@ public class StepActivity extends Activity {
 
     private void update() {
         boolean manual = AppSettings.stepManual(this);
+        boolean half = AppSettings.halfStep(this);
         boolean determined = AppSettings.step(this) != VolumePredictor.UNKNOWN;
         int step = currentStep();
         autoRow.toggle.setChecked(!manual);
@@ -109,9 +126,14 @@ public class StepActivity extends Activity {
                 : "On: ARC Volume watches your volume presses in the background and corrects "
                         + "the step by itself. Nothing to do.");
         stepRow.setEnabled(manual);
-        if (manual) {
-            stepRow.setValue(Ui.stepperValue(String.valueOf(step), step > 1, step < maxStep));
-            stepRow.setSummary("Left/Right to change");
+        calibrateRow.setEnabled(!half);
+        if (half) {
+            stepRow.setValue(Ui.stepperValue("0.5", false, true));
+            stepRow.setSummary("Experimental, for receivers that move 0.5 per press. Needs a TV "
+                    + "that marks remote presses (TCL); otherwise the number stays whole.");
+        } else if (manual) {
+            stepRow.setValue(Ui.stepperValue(String.valueOf(step), true, step < maxStep));
+            stepRow.setSummary("Left/Right to change. Below 1 is the experimental half step.");
         } else {
             stepRow.setValue(String.valueOf(step));
             stepRow.setSummary(determined ? "Determined"
