@@ -32,19 +32,19 @@ public class PermissionsActivity extends Activity {
                 Ui.show(overlayManual, true);
             }
         });
-        Ui.add(column, overlayRow.view, 20);
+        Ui.add(column, overlayRow.view, Ui.SECTION);
         overlayManual = Ui.add(column, Ui.body(this, "This TV has no direct link to the setting. "
                 + "Open Settings > Apps > Special app access > Display over other apps and turn on "
-                + "ARC Volume."), 8);
+                + "ARC Volume."), Ui.GAP);
         Ui.show(overlayManual, false);
 
         autoStartRow = Ui.row(this, "Auto-start",
                 canOpen ? v -> SystemScreens.openAutoStartSettings(this) : null);
-        Ui.add(column, autoStartRow.view, 8);
+        Ui.add(column, autoStartRow.view, Ui.GAP);
 
-        Ui.add(column, Ui.hint(this, autoStartHint(autoStartScreen)), 20);
+        Ui.add(column, Ui.hint(this, autoStartHint(autoStartScreen)), Ui.SECTION);
         Ui.add(column, Ui.hint(this, "Auto-start is verified after ARC Volume starts with the TV. "
-                + "Opening a settings screen does not confirm it."), 8);
+                + "Opening a settings screen does not confirm it."), Ui.GAP);
 
         (Settings.canDrawOverlays(this) ? autoStartRow : overlayRow).view.requestFocus();
     }

@@ -27,6 +27,16 @@ import java.util.function.IntConsumer;
  * apply at once. Up/Down is the only focus movement inside a list.
  */
 final class Ui {
+    /* Vertical spacing in dp: between related items, and where a new group of items starts. */
+    static final int GAP = 6;
+    static final int SECTION = 10;
+
+    static final int STATUS_OK = 0xFF81C995;
+    static final int STATUS_WARN = 0xFFFDD663;
+    static final int STATUS_ERROR = 0xFFF28B82;
+    /** Alpha of the chip fill, about 20%. */
+    private static final int CHIP_TINT = 0x33000000;
+
     static final int BACKGROUND = 0xFF121418;
     static final int PANEL = 0xF2202329;
     private static final int TEXT = 0xFFECEDEF;
@@ -123,6 +133,23 @@ final class Ui {
 
     static TextView hint(Context context, String text) {
         return text(context, text, 15, TEXT_DIM);
+    }
+
+    /** A small rounded label; its text color is the status color and its fill a tint of it. */
+    static TextView statusChip(Context context) {
+        TextView view = text(context, "", 15, STATUS_OK);
+        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setPadding(dp(context, 12), dp(context, 4), dp(context, 12), dp(context, 4));
+        return view;
+    }
+
+    static void setStatusChip(TextView chip, String label, int color) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor((color & 0x00FFFFFF) | CHIP_TINT);
+        shape.setCornerRadius(dp(chip.getContext(), 14));
+        chip.setBackground(shape);
+        chip.setTextColor(color);
+        chip.setText(label);
     }
 
     static TextView text(Context context, String text, float sp, int color) {

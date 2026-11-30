@@ -64,17 +64,17 @@ public class CalibrationActivity extends Activity {
         Ui.add(column, Ui.title(this, "Measure step"), 0);
         Ui.add(column, Ui.body(this, "Press Volume up on the remote " + StepCalibration.MATCHES_NEEDED
                 + " times, pausing about one second after each press. ARC Volume only watches "
-                + "the volume and never changes it. Lower the volume afterwards if needed."), 16);
-        progress = Ui.add(column, Ui.heading(this, ""), 24);
-        detail = Ui.add(column, Ui.body(this, ""), 6);
+                + "the volume and never changes it. Lower the volume afterwards if needed."), Ui.SECTION);
+        progress = Ui.add(column, Ui.heading(this, ""), Ui.SECTION);
+        detail = Ui.add(column, Ui.body(this, ""), Ui.GAP);
 
         useRow = Ui.row(this, "", v -> accept());
-        Ui.add(column, useRow.view, 24);
+        Ui.add(column, useRow.view, Ui.SECTION);
         retryRow = Ui.row(this, "Try again", v -> restart());
-        Ui.add(column, retryRow.view, 8);
+        Ui.add(column, retryRow.view, Ui.GAP);
         cancelRow = Ui.row(this, "Cancel", v -> finish());
         cancelRow.setSummary("Keep the current step");
-        Ui.add(column, cancelRow.view, 8);
+        Ui.add(column, cancelRow.view, Ui.GAP);
         restart();
     }
 

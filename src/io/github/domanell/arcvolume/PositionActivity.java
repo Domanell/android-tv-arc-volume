@@ -65,14 +65,14 @@ public class PositionActivity extends Activity {
         Ui.add(panel, Ui.heading(this, "Position and size"), 0);
 
         positionRow = Ui.row(this, "Position", v -> startMoving());
-        Ui.add(panel, positionRow.view, 16);
+        Ui.add(panel, positionRow.view, Ui.SECTION);
         scaleRow = Ui.stepperRow(this, "Scale", this::changeScale);
-        Ui.add(panel, scaleRow.view, 8);
+        Ui.add(panel, scaleRow.view, Ui.GAP);
         Ui.Row resetRow = Ui.row(this, "Reset to default", v -> reset());
         resetRow.setSummary("Under the TCL volume panel, 100%");
-        Ui.add(panel, resetRow.view, 8);
+        Ui.add(panel, resetRow.view, Ui.GAP);
 
-        Ui.add(panel, Ui.hint(this, "Press Volume to compare with the TV's own volume panel."), 16);
+        Ui.add(panel, Ui.hint(this, "Press Volume to compare with the TV's own volume panel."), Ui.SECTION);
 
         root.addView(panel, new FrameLayout.LayoutParams(
                 Ui.dp(this, 400), ViewGroup.LayoutParams.WRAP_CONTENT,

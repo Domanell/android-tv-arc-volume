@@ -31,14 +31,14 @@ public class BarActivity extends Activity {
         Ui.add(column, Ui.title(this, "Volume bar"), 0);
         Ui.add(column, Ui.hint(this, "A vertical bar above the number that fills with the "
                 + "volume level. It follows the number when you move it in Position and size."),
-                8);
+                Ui.GAP);
 
         barRow = Ui.switchRow(this, "Show volume bar", v -> toggleBar());
-        Ui.add(column, barRow.view, 20);
+        Ui.add(column, barRow.view, Ui.SECTION);
         autoRow = Ui.switchRow(this, "Automatic maximum", v -> toggleAuto());
-        Ui.add(column, autoRow.view, 8);
+        Ui.add(column, autoRow.view, Ui.GAP);
         maxRow = Ui.stepperRow(this, "Maximum level", this::changeMax);
-        Ui.add(column, maxRow.view, 8);
+        Ui.add(column, maxRow.view, Ui.GAP);
 
         update();
         barRow.view.requestFocus();
