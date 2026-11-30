@@ -24,8 +24,8 @@ as a number right under the TV's own volume panel, and hides it together with th
 
 ## Installation
 
-ARC Volume needs Android 14 or newer. It was built and tested on a TCL 55C7K with a Sony HT-S350
-soundbar.
+ARC Volume needs Android 11 or newer. Android 11, 12 and 13 were tested in Android TV emulators;
+HDMI ARC was tested on a TCL 55C7K running Android 14 with a Sony HT-S350 soundbar.
 
 1. Download `arc-volume-<version>.apk` from the
    [latest release](https://github.com/Domanell/android-tv-arc-volume/releases/latest).
