@@ -56,7 +56,7 @@ mkdir -p build/classes build/dex
 "$build_tools/aapt2$exe" compile --dir res -o build/res.zip
 "$build_tools/aapt2$exe" link -o build/app.unaligned.apk -I "$android_jar" \
     --manifest AndroidManifest.xml build/res.zip \
-    --min-sdk-version 34 --target-sdk-version 34 \
+    --min-sdk-version 30 --target-sdk-version 34 \
     --version-code "$version_code" --version-name "$version"
 
 # Relative paths in the argument file, so the Windows javac reads them too.
@@ -64,7 +64,7 @@ find src -name '*.java' > build/sources.txt
 javac --release 8 -Xlint:-options -encoding UTF-8 -cp "$android_jar" -d build/classes @build/sources.txt
 jar cf build/classes.jar -C build/classes .
 
-"$build_tools/d8$bat" --release --min-api 34 --lib "$android_jar" --output build/dex build/classes.jar
+"$build_tools/d8$bat" --release --min-api 30 --lib "$android_jar" --output build/dex build/classes.jar
 
 # aapt stores the path as given, so classes.dex must be added from inside its directory.
 (cd build/dex && "$build_tools/aapt$exe" add ../app.unaligned.apk classes.dex)

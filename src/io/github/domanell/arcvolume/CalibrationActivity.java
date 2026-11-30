@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.media.AudioManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -81,7 +82,12 @@ public class CalibrationActivity extends Activity {
     protected void onResume() {
         super.onResume();
         VolumeService.setLearningPaused(true);
-        registerReceiver(receiver, new IntentFilter(ACTION_VOLUME_CHANGED), Context.RECEIVER_EXPORTED);
+        IntentFilter filter = new IntentFilter(ACTION_VOLUME_CHANGED);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(receiver, filter);
+        }
     }
 
     @Override

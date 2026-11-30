@@ -14,6 +14,7 @@ import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.media.AudioManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -196,7 +197,11 @@ public class VolumeService extends Service {
         IntentFilter filter = new IntentFilter();
         filter.addAction(ACTION_VOLUME_CHANGED);
         filter.addAction(ACTION_MUTE_CHANGED);
-        registerReceiver(volumeReceiver, filter, Context.RECEIVER_EXPORTED);
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(volumeReceiver, filter, Context.RECEIVER_EXPORTED);
+        } else {
+            registerReceiver(volumeReceiver, filter);
+        }
     }
 
     @Override
@@ -206,7 +211,8 @@ public class VolumeService extends Service {
         lastStartAt = SystemClock.elapsedRealtime();
         try {
             startForeground(NOTIFICATION_ID, buildNotification(),
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                    Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                            : ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE);
         } catch (RuntimeException e) {
             Log.w(TAG, "foreground start refused (" + reason + "): " + e.getMessage());
         }
