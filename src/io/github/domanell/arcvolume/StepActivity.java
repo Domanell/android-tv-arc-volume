@@ -34,17 +34,17 @@ public class StepActivity extends Activity {
         Ui.add(column, Ui.title(this, "Volume step"), 0);
         Ui.add(column, Ui.hint(this, "How many volume levels the soundbar moves per remote "
                 + "press. ARC Volume uses it to show the new number right away, before the "
-                + "soundbar confirms it."), 8);
+                + "soundbar confirms it."), Ui.GAP);
 
         autoRow = Ui.switchRow(this, "Automatic step", v -> toggleAuto());
-        Ui.add(column, autoRow.view, 20);
+        Ui.add(column, autoRow.view, Ui.SECTION);
         stepRow = Ui.stepperRow(this, "Step per press", this::changeStep);
-        Ui.add(column, stepRow.view, 8);
+        Ui.add(column, stepRow.view, Ui.GAP);
         Ui.Row calibrateRow = Ui.row(this, "Measure step now", v -> startActivityForResult(
                 new Intent(this, CalibrationActivity.class), REQUEST_CALIBRATION));
         calibrateRow.setSummary("Instead of waiting: press Volume up "
                 + StepCalibration.MATCHES_NEEDED + " times with short pauses.");
-        Ui.add(column, calibrateRow.view, 8);
+        Ui.add(column, calibrateRow.view, Ui.GAP);
 
         update();
         autoRow.view.requestFocus();

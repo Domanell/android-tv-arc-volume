@@ -72,14 +72,14 @@ public class DebugActivity extends Activity {
 
         Ui.add(left, Ui.title(this, "Debug log"), 0);
         Ui.add(left, Ui.hint(this, "Press Volume up a few times and read the Events page, newest "
-                + "first. Nothing is recorded or read while this screen is closed."), 4);
+                + "first. Nothing is recorded or read while this screen is closed."), Ui.GAP);
         pageRow = Ui.stepperRow(this, "Page", this::changePage);
-        Ui.add(left, pageRow.view, 12);
+        Ui.add(left, pageRow.view, Ui.SECTION);
         Ui.Row clearRow = Ui.row(this, "Clear events", v -> {
             DebugLog.clear();
             refresh();
         });
-        Ui.add(left, clearRow.view, 6);
+        Ui.add(left, clearRow.view, Ui.GAP);
 
         body = Ui.add(right, Ui.text(this, "", MONO_SP, TEXT_COLOR), 0);
         body.setTypeface(Typeface.MONOSPACE);

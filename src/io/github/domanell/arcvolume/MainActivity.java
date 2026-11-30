@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -23,10 +24,11 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refreshRunnable = this::refresh;
 
-    private TextView status;
+    private TextView statusChip;
     private TextView statusDetail;
     private Ui.Row allowRow;
     private Ui.Row positionRow;
+    private Ui.Row barRow;
     private Ui.Row stepRow;
     private Ui.Row permissionsRow;
     private Ui.Row previewRow;
@@ -41,34 +43,41 @@ public class MainActivity extends Activity {
         LinearLayout column = Ui.screen(this);
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(Ui.title(this, "ARC Volume"),
-                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        header.addView(Ui.title(this, "ARC Volume"));
+        statusChip = Ui.statusChip(this);
+        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        chipParams.leftMargin = Ui.dp(this, 16);
+        header.addView(statusChip, chipParams);
+        header.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
         header.addView(Ui.hint(this, "v" + versionName()));
         Ui.add(column, header, 0);
 
-        status = Ui.add(column, Ui.heading(this, ""), 20);
-        statusDetail = Ui.add(column, Ui.body(this, ""), 6);
+        statusDetail = Ui.add(column, Ui.body(this, ""), Ui.SECTION);
 
         allowRow = Ui.row(this, "Allow display over other apps",
                 v -> SystemScreens.openOverlaySettings(this));
         allowRow.setSummary("In the list of apps, find ARC Volume and turn it on, then press Back");
-        Ui.add(column, allowRow.view, 20);
+        Ui.add(column, allowRow.view, Ui.SECTION);
 
         positionRow = Ui.row(this, "Position and size",
                 v -> startActivity(new Intent(this, PositionActivity.class)));
-        Ui.add(column, positionRow.view, 20);
+        Ui.add(column, positionRow.view, Ui.SECTION);
         stepRow = Ui.row(this, "Volume step",
                 v -> startActivity(new Intent(this, StepActivity.class)));
-        Ui.add(column, stepRow.view, 8);
+        Ui.add(column, stepRow.view, Ui.GAP);
+        barRow = Ui.row(this, "Volume bar",
+                v -> startActivity(new Intent(this, BarActivity.class)));
+        Ui.add(column, barRow.view, Ui.GAP);
         permissionsRow = Ui.row(this, "Permissions and auto-start",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
-        Ui.add(column, permissionsRow.view, 8);
+        Ui.add(column, permissionsRow.view, Ui.GAP);
         previewRow = Ui.row(this, "Show preview", v -> showPreview());
-        Ui.add(column, previewRow.view, 8);
+        Ui.add(column, previewRow.view, Ui.GAP);
         Ui.Row debugRow = Ui.row(this, "Debug log",
                 v -> startActivity(new Intent(this, DebugActivity.class)));
         debugRow.setSummary("Volume events seen by the app, for troubleshooting");
-        Ui.add(column, debugRow.view, 8);
+        Ui.add(column, debugRow.view, Ui.GAP);
 
         (Settings.canDrawOverlays(this) ? positionRow : allowRow).view.requestFocus();
     }
@@ -101,20 +110,28 @@ public class MainActivity extends Activity {
     private void refresh() {
         boolean overlay = Settings.canDrawOverlays(this);
         int state = VolumeService.state(this);
+        /*
+         * The chip in the header carries the status. An explanation shows only when something
+         * needs attention, which keeps all rows on one screen when everything is in order.
+         */
+        String detail = null;
         if (!overlay) {
-            status.setText("Display over other apps is not allowed");
-            statusDetail.setText("ARC Volume needs this permission to show the volume.");
+            Ui.setStatusChip(statusChip, "Not allowed", Ui.STATUS_ERROR);
+            detail = "Display over other apps is not allowed. ARC Volume needs this permission "
+                    + "to show the volume.";
         } else if (state == VolumeService.STOPPED) {
-            status.setText("Starting");
-            statusDetail.setText("If this stays, close ARC Volume and open it again.");
+            Ui.setStatusChip(statusChip, "Starting", Ui.STATUS_WARN);
+            detail = "If this stays, close ARC Volume and open it again.";
         } else if (state == VolumeService.BACKGROUND) {
-            status.setText("Running");
-            statusDetail.setText("The TV runs it as a background service and may stop it when "
-                    + "memory is low. If the volume number disappears, open ARC Volume.");
+            Ui.setStatusChip(statusChip, "Background", Ui.STATUS_WARN);
+            detail = "The TV runs it as a background service and may stop it when memory is "
+                    + "low. If the volume number disappears, open ARC Volume.";
         } else {
-            status.setText("Running");
-            statusDetail.setText("You can close this screen. "
-                    + "The volume overlay will keep working.");
+            Ui.setStatusChip(statusChip, "Running", Ui.STATUS_OK);
+        }
+        Ui.show(statusDetail, detail != null);
+        if (detail != null) {
+            statusDetail.setText(detail);
         }
         if (showRow(allowRow, !overlay)) {
             positionRow.view.requestFocus();
@@ -122,6 +139,9 @@ public class MainActivity extends Activity {
 
         positionRow.setSummary((AppSettings.defaultPosition(this)
                 ? "Default position" : "Custom position") + ", " + AppSettings.scale(this) + "%");
+        barRow.setSummary(!AppSettings.bar(this) ? "Off"
+                : AppSettings.barMax(this) == AppSettings.BAR_MAX_AUTO
+                        ? "On, automatic maximum" : "On, full at " + AppSettings.barMax(this));
         int step = AppSettings.step(this);
         stepRow.setSummary((AppSettings.stepManual(this) ? "Manual" : "Automatic") + ", "
                 + (step == VolumePredictor.UNKNOWN

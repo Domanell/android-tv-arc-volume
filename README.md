@@ -7,9 +7,9 @@ have to guess how loud it is.
 ARC Volume fixes that. Every time you change the volume, it shows the soundbar's current level
 as a number right under the TV's own volume panel, and hides it together with the panel.
 
-|                                   Without ARC Volume                                    |                                           With ARC Volume                                           |
-| :-------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
-| <img src="docs/before.png" alt="TCL volume panel with only + and - arrows" width="200"> | <img src="docs/after.png" alt="TCL volume panel with the ARC Volume level 14 under it" width="200"> |
+|                                   Without ARC Volume                                    |                                           With ARC Volume                                           |                                                    With the optional volume bar                                                    |
+| :-------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------: |
+| <img src="docs/before.png" alt="TCL volume panel with only + and - arrows" width="200"> | <img src="docs/after.png" alt="TCL volume panel with the ARC Volume level 30 under it" width="200"> | <img src="docs/bar.png" alt="ARC Volume bar and the level 28, for a TV that hides its own volume panel" width="200"> |
 
 ## What it does
 
@@ -19,6 +19,11 @@ as a number right under the TV's own volume panel, and hides it together with th
   for any other TV.
 - Detects by itself how many levels your soundbar moves per press (for example 2 on a Sony
   HT-S350), so the number is right without any setup.
+- Can show a vertical [volume bar](#settings) above the number. It is for TVs that show no volume
+  panel at all while a soundbar is connected, and for volume changed from another device: the
+  receiver's own remote, or another device on HDMI such as an Android box. Some TVs ignore
+  those changes and show nothing; ARC Volume shows the number and the bar over whatever is on
+  screen, as long as the TV passes the new level on to Android. It is off by default.
 - Has a [debug log](#debug-log) screen to find out why the number is wrong on your TV.
 - Has no ads, no accounts, no internet access and no tracking. It is free and open source.
 
@@ -59,6 +64,15 @@ Open **ARC Volume** from the app list.
   default. If the number is often wrong for a moment, select
   **Measure step now** and press Volume up three times, pausing after each press. You can also
   turn the automatic step off and set the number yourself.
+- **Volume bar:** off by default. Turn it on if your TV shows no volume panel of its own, or if
+  you change the volume from the receiver or from another device on HDMI and the TV does not
+  react. **Show volume bar** adds a vertical bar above the number that fills from the bottom
+  as the volume goes up and is empty while the sound is muted. The bar
+  sits above the number, in the place of the TCL panel, and follows the number when you move it
+  with **Position and size**. Soundbars count volume differently (for example up to 30, 50 or
+  100), so the bar is full at the highest level the TV reports unless you turn
+  **Automatic maximum** off and set **Maximum level** to the highest number your soundbar
+  shows.
 - **Permissions and auto-start:** shows whether ARC Volume may display over other apps and
   whether it started by itself after the last TV restart.
 - **Show preview:** shows the box for a moment, to check how it looks.
@@ -140,6 +154,9 @@ level right away; the soundbar's report then confirms it.
   of single presses, while ARC Volume learns how far your soundbar moves per press. If it keeps
   happening, run **Volume step > Measure step now**.
 - **The box is in the wrong place on your TV:** move it in **Position and size**.
+- **The volume bar never fills, or fills too early:** the soundbar's top level differs from the
+  TV's. Turn off **Volume bar > Automatic maximum** and set **Maximum level** to the highest
+  number your soundbar shows.
 - **The number lags when you press quickly many times:** the soundbar itself reports its level
   late during fast presses; the number always ends on the right level.
 - **Nothing shows at volume 0 or at the maximum:** the level does not change there, so the TV

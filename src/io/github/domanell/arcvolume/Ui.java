@@ -27,6 +27,16 @@ import java.util.function.IntConsumer;
  * apply at once. Up/Down is the only focus movement inside a list.
  */
 final class Ui {
+    /* Vertical spacing in dp: between related items, and where a new group of items starts. */
+    static final int GAP = 6;
+    static final int SECTION = 10;
+
+    static final int STATUS_OK = 0xFF81C995;
+    static final int STATUS_WARN = 0xFFFDD663;
+    static final int STATUS_ERROR = 0xFFF28B82;
+    /** Alpha of the chip fill, about 20%. */
+    private static final int CHIP_TINT = 0x33000000;
+
     static final int BACKGROUND = 0xFF121418;
     static final int PANEL = 0xF2202329;
     private static final int TEXT = 0xFFECEDEF;
@@ -125,6 +135,23 @@ final class Ui {
         return text(context, text, 15, TEXT_DIM);
     }
 
+    /** A small rounded label; its text color is the status color and its fill a tint of it. */
+    static TextView statusChip(Context context) {
+        TextView view = text(context, "", 15, STATUS_OK);
+        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        view.setPadding(dp(context, 12), dp(context, 4), dp(context, 12), dp(context, 4));
+        return view;
+    }
+
+    static void setStatusChip(TextView chip, String label, int color) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor((color & 0x00FFFFFF) | CHIP_TINT);
+        shape.setCornerRadius(dp(chip.getContext(), 14));
+        chip.setBackground(shape);
+        chip.setTextColor(color);
+        chip.setText(label);
+    }
+
     static TextView text(Context context, String text, float sp, int color) {
         TextView view = new TextView(context);
         view.setText(text);
@@ -207,13 +234,24 @@ final class Ui {
      * -1 or +1. Left/Right never move focus out of the row.
      */
     static Row stepperRow(Context context, String title, IntConsumer onStep) {
+        return stepperRow(context, title, (direction, repeats) -> onStep.accept(direction));
+    }
+
+    /** Receives a stepper press: -1 or +1, and how many key repeats came before it. */
+    interface StepListener {
+        /** {@code repeats} is 0 for the first press and grows while the key is held. */
+        void onStep(int direction, int repeats);
+    }
+
+    static Row stepperRow(Context context, String title, StepListener onStep) {
         Row row = row(context, title, null);
         row.view.setOnKeyListener((v, keyCode, event) -> {
             if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) {
                 return false;
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                onStep.accept(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+                onStep.onStep(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1,
+                        event.getRepeatCount());
             }
             return true;
         });
