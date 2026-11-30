@@ -19,6 +19,7 @@ as a number right under the TV's own volume panel, and hides it together with th
   for any other TV.
 - Detects by itself how many levels your soundbar moves per press (for example 2 on a Sony
   HT-S350), so the number is right without any setup.
+- Has a [debug log](#debug-log) screen to find out why the number is wrong on your TV.
 - Has no ads, no accounts, no internet access and no tracking. It is free and open source.
 
 ## Installation
@@ -61,6 +62,7 @@ Open **ARC Volume** from the app list.
 - **Permissions and auto-start:** shows whether ARC Volume may display over other apps and
   whether it started by itself after the last TV restart.
 - **Show preview:** shows the box for a moment, to check how it looks.
+- **Debug log:** shows what the app sees, for troubleshooting. See [Debug log](#debug-log).
 
 ## Starting with the TV
 
@@ -116,6 +118,16 @@ after restarts.
 
 To undo it, run the last command with `default` instead of `allow`, or uninstall the app.
 
+## How it works
+
+The TV sends volume button presses to the soundbar over HDMI-CEC, and the soundbar reports its
+level back. Android keeps that level, but in ARC "full volume" mode the TV's panel does not show
+it. ARC Volume reads the level and draws it in a small overlay.
+
+After a press, the TV first moves its own value by one, and the soundbar's real level arrives
+about 300 ms later. ARC Volume learns how far the soundbar moves per press and shows the expected
+level right away; the soundbar's report then confirms it.
+
 ## Troubleshooting
 
 - **No number at all:** open ARC Volume. If it asks for **Display over other apps**, allow it.
@@ -132,16 +144,42 @@ To undo it, run the last command with `default` instead of `allow`, or uninstall
   late during fast presses; the number always ends on the right level.
 - **Nothing shows at volume 0 or at the maximum:** the level does not change there, so the TV
   reports nothing.
+- **The number is wrong in a way not listed here:** open [Debug log](#debug-log), press the volume
+  buttons a few times and look at the Events page.
 
-## How it works
+## Debug log
 
-The TV sends volume button presses to the soundbar over HDMI-CEC, and the soundbar reports its
-level back. Android keeps that level, but in ARC "full volume" mode the TV's panel does not show
-it. ARC Volume reads the level and draws it in a small overlay.
+If the number is wrong or missing and the steps in [Troubleshooting](#troubleshooting) do not
+help, open **ARC Volume > Debug log**. It shows what ARC Volume sees, so a problem can be found
+without guessing. Use Left/Right on **Page** to switch pages:
 
-After a press, the TV first moves its own value by one, and the soundbar's real level arrives
-about 300 ms later. ARC Volume learns how far the soundbar moves per press and shows the expected
-level right away; the soundbar's report then confirms it.
+- **Events:** every volume change the TV reports, newest first. `VOL 20>21` is the volume index
+  before and after the change; `shown` is the number ARC Volume displays; `key=Y` marks a change
+  that looks like a remote press; `FLAGS=4097` is the TV moving its own value, `FLAGS=256` is the
+  soundbar's report arriving. `SETTLED` and `LEARNED` show when the step is confirmed or learned.
+  Press Volume up a few times with the TV remote, then with the soundbar remote, and read the
+  lines.
+- **State:** app version, TV model and Android build, whether the service is running and how it
+  was started last, the overlay permission, the auto-start check, the audio outputs, and the main
+  HDMI-CEC settings.
+- **CEC (TCL):** the HDMI-CEC messages between the TV and the soundbar, for example
+  `S <User Control Pressed> 05:44 <Keycode type = Volume up>` and
+  `R <Report Audio Status> 50:7A:14 = 20`. This page **works only on TCL TVs**, because only TCL
+  firmware writes these messages to the system log. Android lets an app read that log only after
+  a permission is granted with ADB, so the page shows the command until then:
+
+    ```sh
+    adb shell pm grant io.github.domanell.arcvolume android.permission.READ_LOGS
+    ```
+
+  The first time you open the page, Android asks whether ARC Volume may access all device logs;
+  **Allow one-time access** is enough. To take the permission back, run the same command with
+  `pm revoke`.
+
+Nothing is recorded or read while the Debug log screen is closed. The events stay in memory only
+while the screen is open and are never saved or sent anywhere. To report a problem, take a photo
+of the Events and State pages (and CEC, if you granted the permission) after pressing the volume
+buttons a few times.
 
 ## Building from source
 

@@ -61,6 +61,9 @@ public class VolumeService extends Service {
     private static final String ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION";
     private static final String ACTION_MUTE_CHANGED = "android.media.STREAM_MUTE_CHANGED_ACTION";
     private static final String EXTRA_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE";
+    private static final String EXTRA_PREV_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
+    private static final String EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE";
+    private static final String EXTRA_TYPE_ALIAS = "android.media.EXTRA_VOLUME_STREAM_TYPE_ALIAS";
 
     /*
      * Pauses set by the app screens, which run in this process on the main thread: the position
@@ -70,6 +73,9 @@ public class VolumeService extends Service {
     private static boolean learningPaused;
     /** The running instance, so a pause can take the badge down at once. */
     private static VolumeService running;
+    /** Who started the service last and when (elapsed realtime), for the debug screen. */
+    private static String lastStartReason = "-";
+    private static long lastStartAt;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable settleRunnable = this::settle;
@@ -106,7 +112,7 @@ public class VolumeService extends Service {
             if (intent.getIntExtra(EXTRA_STREAM_TYPE, -1) != AudioManager.STREAM_MUSIC) {
                 return;
             }
-            service.onVolumeEvent(intent.getAction());
+            service.onVolumeEvent(intent);
         }
     }
 
@@ -152,6 +158,12 @@ public class VolumeService extends Service {
         }
     }
 
+    /** One line: the reason of the last start and the time since it. */
+    static String startSummary() {
+        return lastStartAt == 0 ? "no start in this process" : lastStartReason + ", "
+                + (SystemClock.elapsedRealtime() - lastStartAt) / 1000 + " s ago";
+    }
+
     /** {@link #STOPPED}, {@link #BACKGROUND} or {@link #FOREGROUND}, as the system sees it. */
     @SuppressWarnings("deprecation")
     static int state(Context context) {
@@ -190,6 +202,8 @@ public class VolumeService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String reason = intent == null ? "restarted" : intent.getStringExtra(EXTRA_REASON);
+        lastStartReason = String.valueOf(reason);
+        lastStartAt = SystemClock.elapsedRealtime();
         try {
             startForeground(NOTIFICATION_ID, buildNotification(),
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -227,7 +241,8 @@ public class VolumeService extends Service {
         return null;
     }
 
-    private void onVolumeEvent(String action) {
+    private void onVolumeEvent(Intent intent) {
+        String action = intent.getAction();
         int volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
         boolean muted = audio.isStreamMute(AudioManager.STREAM_MUSIC);
         long now = SystemClock.uptimeMillis();
@@ -250,6 +265,15 @@ public class VolumeService extends Service {
             Log.d(TAG, action + ": stream=" + volume + " muted=" + muted + " shown=" + shown
                     + " key=" + keyPress + " hideIn=" + (hideAt - now));
         }
+        if (DebugLog.recording()) {
+            String raw = DebugLog.extras(intent, EXTRA_STREAM_TYPE, EXTRA_PREV_VALUE, EXTRA_VALUE,
+                    EXTRA_TYPE_ALIAS);
+            DebugLog.add(ACTION_VOLUME_CHANGED.equals(action)
+                    ? "VOL " + intent.getIntExtra(EXTRA_PREV_VALUE, -1) + ">" + volume
+                            + " shown=" + shown + " key=" + (keyPress ? "Y" : "N")
+                            + " mute=" + (muted ? "Y" : "N") + raw
+                    : "MUTE now=" + volume + " mute=" + (muted ? "Y" : "N") + raw);
+        }
         badge.setState(shown, muted);
         showOverlay();
         handler.removeCallbacks(settleRunnable);
@@ -265,9 +289,16 @@ public class VolumeService extends Service {
             AppSettings.prefs(this).edit()
                     .putInt(AppSettings.KEY_STEP, predictor.step()).apply();
             Log.i(TAG, "learned soundbar step " + predictor.step());
+            if (DebugLog.recording()) {
+                DebugLog.add("LEARNED step=" + predictor.step());
+            }
         }
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "settled: volume=" + volume + " muted=" + muted + " learn=" + learn);
+        }
+        if (DebugLog.recording()) {
+            DebugLog.add("SETTLED now=" + volume + " step=" + predictor.step()
+                    + " learn=" + (learn ? "Y" : "N"));
         }
         badge.setState(volume, muted);
         // The badge is down if the position editor paused it meanwhile; bring it back in time.
@@ -343,6 +374,9 @@ public class VolumeService extends Service {
                 overlayAdded = true;
             } catch (RuntimeException e) {
                 Log.e(TAG, "cannot add overlay (SYSTEM_ALERT_WINDOW not allowed?)", e);
+                if (DebugLog.recording()) {
+                    DebugLog.add("BADGE add failed: " + e);
+                }
                 return;
             }
         }
