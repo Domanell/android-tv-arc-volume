@@ -42,8 +42,8 @@ public class PermissionsActivity extends Activity {
                 canOpen ? v -> SystemScreens.openAutoStartSettings(this) : null);
         Ui.add(column, autoStartRow.view, Ui.GAP);
 
-        Ui.add(column, Ui.hint(this, autoStartHint(autoStartScreen)), Ui.SECTION);
-        Ui.add(column, Ui.hint(this, "Auto-start is verified after ARC Volume starts with the TV. "
+        Ui.add(column, Ui.bodyMuted(this, autoStartHint(autoStartScreen)), Ui.SECTION);
+        Ui.add(column, Ui.bodyMuted(this, "Auto-start is verified after ARC Volume starts with the TV. "
                 + "Opening a settings screen does not confirm it."), Ui.GAP);
 
         (Settings.canDrawOverlays(this) ? autoStartRow : overlayRow).view.requestFocus();

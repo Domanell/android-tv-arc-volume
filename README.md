@@ -75,7 +75,7 @@ Open **ARC Volume** from the app list.
   shows.
 - **Permissions and auto-start:** shows whether ARC Volume may display over other apps and
   whether it started by itself after the last TV restart.
-- **Show preview:** shows the box for a moment, to check how it looks.
+- **About:** shows the app description, source code and an optional link and QR code to support development.
 - **Debug log:** shows what the app sees, for troubleshooting. See [Debug log](#debug-log).
 
 ## Starting with the TV

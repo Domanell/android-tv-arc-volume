@@ -29,7 +29,7 @@ public class BarActivity extends Activity {
 
         LinearLayout column = Ui.screen(this);
         Ui.add(column, Ui.title(this, "Volume bar"), 0);
-        Ui.add(column, Ui.hint(this, "A vertical bar above the number that fills with the "
+        Ui.add(column, Ui.bodyMuted(this, "A vertical bar above the number that fills with the "
                 + "volume level. It follows the number when you move it in Position and size."),
                 Ui.GAP);
 

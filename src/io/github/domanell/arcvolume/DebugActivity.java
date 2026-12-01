@@ -2,7 +2,6 @@ package io.github.domanell.arcvolume;
 
 import android.app.Activity;
 import android.content.pm.PackageManager;
-import android.graphics.Typeface;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
@@ -24,8 +23,6 @@ public class DebugActivity extends Activity {
     private static final long REFRESH_MS = 300;
     private static final long CEC_REFRESH_MS = 1000;
     private static final int MAX_LINES = 40;
-    private static final int MONO_SP = 11;
-    private static final int TEXT_COLOR = 0xFFECEDEF;
 
     private static final String[] PAGES = {"Events", "State", "CEC (TCL)"};
     private static final int PAGE_EVENTS = 0;
@@ -55,23 +52,25 @@ public class DebugActivity extends Activity {
         audio = getSystemService(AudioManager.class);
 
         LinearLayout column = Ui.screen(this);
-        column.setPadding(Ui.dp(this, 60), Ui.dp(this, 24), Ui.dp(this, 60), Ui.dp(this, 24));
+        column.setPadding(Ui.dp(this, 48), column.getPaddingTop(), Ui.dp(this, 48),
+                column.getPaddingBottom());
         LinearLayout columns = new LinearLayout(this);
         column.addView(columns, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout left = new LinearLayout(this);
         left.setOrientation(LinearLayout.VERTICAL);
-        columns.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 4));
+        columns.addView(left, new LinearLayout.LayoutParams(Ui.dp(this, 320),
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout right = new LinearLayout(this);
         right.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rightParams =
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 8);
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         rightParams.leftMargin = Ui.dp(this, 24);
         columns.addView(right, rightParams);
 
         Ui.add(left, Ui.title(this, "Debug log"), 0);
-        Ui.add(left, Ui.hint(this, "Press Volume up a few times and read the Events page, newest "
+        Ui.add(left, Ui.bodyMuted(this, "Press Volume up a few times and read the Events page, newest "
                 + "first. Nothing is recorded or read while this screen is closed."), Ui.GAP);
         pageRow = Ui.stepperRow(this, "Page", this::changePage);
         Ui.add(left, pageRow.view, Ui.SECTION);
@@ -81,8 +80,7 @@ public class DebugActivity extends Activity {
         });
         Ui.add(left, clearRow.view, Ui.GAP);
 
-        body = Ui.add(right, Ui.text(this, "", MONO_SP, TEXT_COLOR), 0);
-        body.setTypeface(Typeface.MONOSPACE);
+        body = Ui.add(right, Ui.monospace(this), 0);
         body.setLineSpacing(0, 1.0f);
 
         pageRow.view.requestFocus();

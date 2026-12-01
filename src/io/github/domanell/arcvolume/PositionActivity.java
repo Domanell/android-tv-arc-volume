@@ -72,10 +72,10 @@ public class PositionActivity extends Activity {
         resetRow.setSummary("Under the TCL volume panel, 100%");
         Ui.add(panel, resetRow.view, Ui.GAP);
 
-        Ui.add(panel, Ui.hint(this, "Press Volume to compare with the TV's own volume panel."), Ui.SECTION);
+        Ui.add(panel, Ui.bodyMuted(this, "Press Volume to compare with the TV's own volume panel."), Ui.SECTION);
 
         root.addView(panel, new FrameLayout.LayoutParams(
-                Ui.dp(this, 400), ViewGroup.LayoutParams.WRAP_CONTENT,
+                Ui.dp(this, 440), ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.LEFT | Gravity.CENTER_VERTICAL));
 
         moveHint = Ui.body(this, "Arrows: Move     OK: Done     Back: Cancel movement");

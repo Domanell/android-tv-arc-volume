@@ -51,8 +51,6 @@ public class VolumeService extends Service {
 
     /** Start intent extra naming who started the service, for the log. */
     static final String EXTRA_REASON = "io.github.domanell.arcvolume.REASON";
-    /** Start intent extra asking to show the badge once with the current level. */
-    private static final String EXTRA_PREVIEW = "io.github.domanell.arcvolume.PREVIEW";
 
     static final int STOPPED = 0;
     /** Running, but the system did not accept the foreground start, so it may stop the service. */
@@ -145,13 +143,6 @@ public class VolumeService extends Service {
         return start(context, new Intent(context, VolumeService.class).putExtra(EXTRA_REASON, reason));
     }
 
-    /** Shows the badge briefly at its saved position and scale, with the current level. */
-    static boolean preview(Context context) {
-        return start(context, new Intent(context, VolumeService.class)
-                .putExtra(EXTRA_REASON, "preview")
-                .putExtra(EXTRA_PREVIEW, true));
-    }
-
     private static boolean start(Context context, Intent intent) {
         try {
             context.startForegroundService(intent);
@@ -229,9 +220,6 @@ public class VolumeService extends Service {
                 + " step=" + predictor.step() + " learning=" + predictor.learning()
                 + " foreground=" + foreground + " reason=" + reason
                 + " autoStartScreen=" + SystemScreens.autoStartScreen(this));
-        if (intent != null && intent.getBooleanExtra(EXTRA_PREVIEW, false)) {
-            showPreview();
-        }
         return START_STICKY;
     }
 
@@ -314,13 +302,6 @@ public class VolumeService extends Service {
         if (!overlayAdded && hideAt > SystemClock.uptimeMillis()) {
             showOverlay();
         }
-    }
-
-    private void showPreview() {
-        render(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
-                audio.isStreamMute(AudioManager.STREAM_MUSIC));
-        hideAt = SystemClock.uptimeMillis() + PANEL_TIMEOUT_MS;
-        showOverlay();
     }
 
     private void onSettingChanged(String key) {

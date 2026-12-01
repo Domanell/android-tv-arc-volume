@@ -22,7 +22,10 @@ public class MainActivity extends Activity {
     private static final long STATUS_DELAY_MS = 700;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable refreshRunnable = this::refresh;
+    private final Runnable refreshRunnable = () -> {
+        starting = false;
+        refresh();
+    };
 
     private TextView statusChip;
     private TextView statusDetail;
@@ -31,9 +34,14 @@ public class MainActivity extends Activity {
     private Ui.Row barRow;
     private Ui.Row stepRow;
     private Ui.Row permissionsRow;
-    private Ui.Row previewRow;
     /** The overlay permission was offered once since this screen was created. */
     private boolean overlayAsked;
+    /**
+     * True from when this screen starts the service until the delayed refresh. The service
+     * reports itself as background until its foreground start completes, so while this is true
+     * that state shows as Starting, without the explanation that would shift the list.
+     */
+    private boolean starting;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,13 +52,9 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(Ui.title(this, "ARC Volume"));
-        statusChip = Ui.statusChip(this);
-        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        chipParams.leftMargin = Ui.dp(this, 16);
-        header.addView(statusChip, chipParams);
         header.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
-        header.addView(Ui.hint(this, "v" + versionName()));
+        statusChip = Ui.statusChip(this);
+        header.addView(statusChip);
         Ui.add(column, header, 0);
 
         statusDetail = Ui.add(column, Ui.body(this, ""), Ui.SECTION);
@@ -72,12 +76,14 @@ public class MainActivity extends Activity {
         permissionsRow = Ui.row(this, "Permissions and auto-start",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
         Ui.add(column, permissionsRow.view, Ui.GAP);
-        previewRow = Ui.row(this, "Show preview", v -> showPreview());
-        Ui.add(column, previewRow.view, Ui.GAP);
         Ui.Row debugRow = Ui.row(this, "Debug log",
                 v -> startActivity(new Intent(this, DebugActivity.class)));
         debugRow.setSummary("Volume events seen by the app, for troubleshooting");
         Ui.add(column, debugRow.view, Ui.GAP);
+        Ui.Row aboutRow = Ui.row(this, "About",
+                v -> startActivity(new Intent(this, AboutActivity.class)));
+        aboutRow.setSummary("Version " + versionName());
+        Ui.add(column, aboutRow.view, Ui.GAP);
 
         (Settings.canDrawOverlays(this) ? positionRow : allowRow).view.requestFocus();
     }
@@ -92,6 +98,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (VolumeService.state(this) == VolumeService.STOPPED) {
             VolumeService.start(this, "launcher");
+            starting = true;
         }
         if (!overlayAsked && !Settings.canDrawOverlays(this)) {
             overlayAsked = true;
@@ -115,7 +122,9 @@ public class MainActivity extends Activity {
          * needs attention, which keeps all rows on one screen when everything is in order.
          */
         String detail = null;
-        if (!overlay) {
+        if (overlay && starting && state != VolumeService.FOREGROUND) {
+            Ui.setStatusChip(statusChip, "Starting", Ui.STATUS_WARN);
+        } else if (!overlay) {
             Ui.setStatusChip(statusChip, "Not allowed", Ui.STATUS_ERROR);
             detail = "Display over other apps is not allowed. ARC Volume needs this permission "
                     + "to show the volume.";
@@ -149,9 +158,6 @@ public class MainActivity extends Activity {
         permissionsRow.setSummary(!overlay ? "Display over other apps is not allowed"
                 : AppSettings.autoStartVerified(this)
                         ? "Auto-start verified after TV boot" : "Auto-start not verified yet");
-        previewRow.setSummary(overlay ? "Shows the volume box for a moment"
-                : "Needs display over other apps");
-        previewRow.setEnabled(overlay);
     }
 
     /** Shows or hides a row; returns true if it was hidden while it had focus. */
@@ -176,11 +182,6 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Allow", (dialog, which) -> SystemScreens.openOverlaySettings(this))
                 .setNegativeButton("Not now", null)
                 .show();
-    }
-
-    private void showPreview() {
-        VolumeService.preview(this);
-        refreshSoon();
     }
 
     private String versionName() {
