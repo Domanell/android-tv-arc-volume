@@ -32,7 +32,7 @@ public class VolumeTrackingActivity extends Activity {
 
         LinearLayout column = Ui.screen(this);
         Ui.add(column, Ui.title(this, "Volume tracking"), 0);
-        Ui.add(column, Ui.hint(this, "In automatic and manual modes, the step is how many "
+        Ui.add(column, Ui.bodyMuted(this, "In automatic and manual modes, the step is how many "
                 + "volume levels the soundbar moves per remote press. ARC Volume uses it to "
                 + "show the new number right away, before the soundbar confirms it."), Ui.GAP);
         modeRow = Ui.stepperRow(this, "Tracking mode", this::changeMode);

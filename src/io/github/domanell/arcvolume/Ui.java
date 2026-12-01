@@ -3,6 +3,7 @@ package io.github.domanell.arcvolume;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -25,11 +26,35 @@ import java.util.function.IntConsumer;
  * Views for the app screens, built in code in the style of Android TV settings: a vertical
  * list of rows with a title and a summary, a light fill on the focused row, and changes that
  * apply at once. Up/Down is the only focus movement inside a list.
+ *
+ * <p>Every piece of text on a screen has one of these roles, and a role fixes its style and
+ * color. Screens never pick a size or a color themselves. The styles are the sizes and
+ * tracking of the Material 3 TV type scale (androidx.tv.material3 TypographyTokens), which is
+ * made for a 960x540 dp screen like the one this app runs on.
+ * <ul>
+ * <li>{@link #title} (headline large): the screen name, once per screen.</li>
+ * <li>{@link #heading} (title large): a titled block inside a screen, and a status line such
+ * as the calibration progress.</li>
+ * <li>Row title and row value (18 sp, between title medium and title large): the name of a
+ * setting and its current value, inside a {@link Row}. They are the largest text after the
+ * screen name so the list reads from the couch.</li>
+ * <li>{@link #body} (body large): text the user has to read to understand or act on the
+ * current state: instructions, status explanations, warnings, key hints.</li>
+ * <li>{@link #bodyMuted} (body medium, muted color): supporting text that can be skipped: a
+ * screen's intro, footnotes, captions, and a row summary.</li>
+ * <li>{@link #link} (body large): a focusable text that opens a page.</li>
+ * <li>{@link #statusChip} (label large): a short colored state label.</li>
+ * <li>{@link #monospace}: dense log output, outside the scale.</li>
+ * </ul>
  */
 final class Ui {
-    /* Vertical spacing in dp: between related items, and where a new group of items starts. */
-    static final int GAP = 6;
-    static final int SECTION = 10;
+    /*
+     * Vertical spacing in dp, on a 4 dp grid: between related items, where a new group of items
+     * starts, and between the major blocks of a screen.
+     */
+    static final int GAP = 8;
+    static final int SECTION = 16;
+    static final int BLOCK = 24;
 
     static final int STATUS_OK = 0xFF81C995;
     static final int STATUS_WARN = 0xFFFDD663;
@@ -40,17 +65,44 @@ final class Ui {
     static final int BACKGROUND = 0xFF121418;
     static final int PANEL = 0xF2202329;
     private static final int TEXT = 0xFFECEDEF;
-    private static final int TEXT_DIM = 0xFFA4A9B1;
+    private static final int TEXT_MUTED = 0xFFA4A9B1;
     private static final int TEXT_DISABLED = 0xFF5F646B;
     private static final int FILL_IDLE = 0x1FFFFFFF;
     private static final int FILL_DISABLED = 0x0AFFFFFF;
     private static final int FILL_FOCUSED = 0xFFECEDEF;
     private static final int TEXT_ON_FOCUS = 0xFF121418;
     private static final int SUMMARY_ON_FOCUS = 0xFF3C4043;
+    private static final int LINK = 0xFF8AB4F8;
+    private static final int LINK_FOCUSED = 0xFFFFFFFF;
     private static final int TRACK_ON = 0xFF8AB4F8;
     private static final int TRACK_ON_FOCUSED = 0xFF1A73E8;
     private static final int TRACK_OFF = 0xFF5F646B;
     private static final int TRACK_OFF_FOCUSED = 0xFF9AA0A6;
+
+    /** Line height as a multiple of the font's own, the same for every text. */
+    private static final float LINE_SPACING = 1.15f;
+
+    /** Tracking is in sp as in the type scale tokens; {@code text()} converts it to em. */
+    private static final class Style {
+        final float size;
+        final float tracking;
+        final boolean medium;
+
+        Style(float size, float tracking, boolean medium) {
+            this.size = size;
+            this.tracking = tracking;
+            this.medium = medium;
+        }
+    }
+
+    private static final Style HEADLINE_LARGE = new Style(32, 0f, false);
+    private static final Style TITLE_LARGE = new Style(22, 0f, false);
+    private static final Style ROW_TITLE = new Style(18, 0.2f, true);
+    private static final Style ROW_VALUE = new Style(18, 0.2f, false);
+    private static final Style BODY_LARGE = new Style(16, 0.5f, false);
+    private static final Style BODY_MEDIUM = new Style(14, 0.2f, false);
+    private static final Style LABEL_LARGE = new Style(14, 0.1f, true);
+    private static final int MONOSPACE_SP = 11;
 
     private static final int[] FOCUSED = {android.R.attr.state_focused};
     private static final int[] DISABLED = {-android.R.attr.state_enabled};
@@ -108,7 +160,7 @@ final class Ui {
         scroll.setFillViewport(true);
         LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(dp(activity, 120), dp(activity, 36), dp(activity, 120), dp(activity, 36));
+        column.setPadding(dp(activity, 120), dp(activity, 27), dp(activity, 120), dp(activity, 27));
         scroll.addView(column, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         activity.setContentView(scroll);
@@ -116,29 +168,52 @@ final class Ui {
     }
 
     static TextView title(Context context, String text) {
-        TextView view = text(context, text, 30, TEXT);
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        return view;
+        return text(context, text, HEADLINE_LARGE, TEXT);
     }
 
     static TextView heading(Context context, String text) {
-        TextView view = text(context, text, 22, TEXT);
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return text(context, text, TITLE_LARGE, TEXT);
+    }
+
+    /** Text the user has to read to understand or act on the current state. */
+    static TextView body(Context context, String text) {
+        return text(context, text, BODY_LARGE, TEXT);
+    }
+
+    /** Supporting text that can be skipped. */
+    static TextView bodyMuted(Context context, String text) {
+        return text(context, text, BODY_MEDIUM, TEXT_MUTED);
+    }
+
+    /** Dense log output, smaller than any other text so a page fits on the screen. */
+    static TextView monospace(Context context) {
+        TextView view = new TextView(context);
+        view.setTextColor(TEXT);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, MONOSPACE_SP);
+        view.setTypeface(Typeface.MONOSPACE);
         return view;
     }
 
-    static TextView body(Context context, String text) {
-        return text(context, text, 17, TEXT);
-    }
-
-    static TextView hint(Context context, String text) {
-        return text(context, text, 15, TEXT_DIM);
+    /** A focusable text link; focus turns it white and medium weight. */
+    static TextView link(Context context, String label, View.OnClickListener onClick) {
+        TextView view = text(context, label, BODY_LARGE, LINK);
+        view.setId(View.generateViewId());
+        view.setPaintFlags(view.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        view.setPadding(0, dp(context, 4), 0, dp(context, 4));
+        view.setTextColor(new ColorStateList(
+                new int[][] {FOCUSED, StateSet.WILD_CARD},
+                new int[] {LINK_FOCUSED, LINK}));
+        view.setFocusable(true);
+        Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        view.setOnFocusChangeListener((v, focused) ->
+                view.setTypeface(focused ? medium : Typeface.DEFAULT));
+        view.setOnClickListener(onClick);
+        return view;
     }
 
     /** A small rounded label; its text color is the status color and its fill a tint of it. */
     static TextView statusChip(Context context) {
-        TextView view = text(context, "", 15, STATUS_OK);
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        TextView view = text(context, "", LABEL_LARGE, STATUS_OK);
         view.setPadding(dp(context, 12), dp(context, 4), dp(context, 12), dp(context, 4));
         return view;
     }
@@ -152,12 +227,16 @@ final class Ui {
         chip.setText(label);
     }
 
-    static TextView text(Context context, String text, float sp, int color) {
+    private static TextView text(Context context, String text, Style style, int color) {
         TextView view = new TextView(context);
         view.setText(text);
         view.setTextColor(color);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        view.setLineSpacing(0, 1.15f);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, style.size);
+        view.setLineSpacing(0, LINE_SPACING);
+        view.setLetterSpacing(style.tracking / style.size);
+        if (style.medium) {
+            view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        }
         return view;
     }
 
@@ -178,18 +257,18 @@ final class Ui {
         texts.setDuplicateParentStateEnabled(true);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        TextView name = text(context, title, 19, TEXT);
+        TextView name = text(context, title, ROW_TITLE, TEXT);
         name.setTextColor(textColors(TEXT_ON_FOCUS, TEXT));
         name.setDuplicateParentStateEnabled(true);
         texts.addView(name);
 
-        TextView summary = text(context, "", 15, TEXT_DIM);
-        summary.setTextColor(textColors(SUMMARY_ON_FOCUS, TEXT_DIM));
+        TextView summary = bodyMuted(context, "");
+        summary.setTextColor(textColors(SUMMARY_ON_FOCUS, TEXT_MUTED));
         summary.setDuplicateParentStateEnabled(true);
         texts.addView(summary);
         show(summary, false);
 
-        TextView value = text(context, "", 18, TEXT);
+        TextView value = text(context, "", ROW_VALUE, TEXT);
         value.setTextColor(textColors(TEXT_ON_FOCUS, TEXT));
         value.setDuplicateParentStateEnabled(true);
         value.setGravity(Gravity.END);
@@ -214,7 +293,7 @@ final class Ui {
         toggle.setDuplicateParentStateEnabled(true);
         toggle.setThumbTintList(new ColorStateList(
                 new int[][] {FOCUSED, CHECKED, StateSet.WILD_CARD},
-                new int[] {TEXT_ON_FOCUS, TEXT, TEXT_DIM}));
+                new int[] {TEXT_ON_FOCUS, TEXT, TEXT_MUTED}));
         toggle.setThumbTintMode(PorterDuff.Mode.SRC_IN);
         toggle.setTrackTintList(new ColorStateList(
                 new int[][] {FOCUSED_CHECKED, FOCUSED, CHECKED, StateSet.WILD_CARD},
