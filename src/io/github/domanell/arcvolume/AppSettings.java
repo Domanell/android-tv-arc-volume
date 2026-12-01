@@ -21,6 +21,8 @@ final class AppSettings {
      * number then moves by 0.5 per remote press (see HalfStepTracker).
      */
     static final String KEY_STEP_HALF = "step_half";
+    /** Retain the beta preference key so an update preserves the selected mode. */
+    static final String KEY_REPORTED_VOLUME_MODE = "reported_only";
 
     /** Badge right edge, in dp from the right screen edge. */
     static final String KEY_RIGHT_DP = "badge_right_dp";
@@ -72,6 +74,10 @@ final class AppSettings {
     /** Whether the half-step mode is in effect: it needs the manual step mode. */
     static boolean halfStep(Context context) {
         return stepManual(context) && prefs(context).getBoolean(KEY_STEP_HALF, false);
+    }
+
+    static boolean reportedVolumeMode(Context context) {
+        return prefs(context).getBoolean(KEY_REPORTED_VOLUME_MODE, false);
     }
 
     static int rightDp(Context context) {

@@ -60,10 +60,11 @@ Open **ARC Volume** from the app list.
   move faster), then press OK. Use Left/Right on **Scale** to make it bigger or smaller.
   **Reset to default** puts it back under the TCL panel. While you are here, you can press the
   volume buttons to compare with the TV's own panel.
-- **Volume step:** how many levels the soundbar moves per press. **Automatic step** is on by
-  default. If the number is often wrong for a moment, select
-  **Measure step now** and press Volume up three times, pausing after each press. You can also
-  turn the automatic step off and set the number yourself.
+- **Volume tracking:** choose how the app follows volume changes. **Automatic step** detects a
+  step and **Manual step** uses your chosen step to update the number immediately. The experimental
+  **Reported volume** mode shows the last observed HDMI audio level without prediction; it needs a
+  TV that marks those events, and updates may be delayed. To measure a step, select **Measure step
+  now** and press Volume up three times, pausing after each press.
 - **Volume bar:** off by default. Turn it on if your TV shows no volume panel of its own, or if
   you change the volume from the receiver or from another device on HDMI and the TV does not
   react. **Show volume bar** adds a vertical bar above the number that fills from the bottom
@@ -152,7 +153,7 @@ level right away; the soundbar's report then confirms it.
   it once.
 - **The number is wrong for a moment, then corrects itself:** this is normal for the first couple
   of single presses, while ARC Volume learns how far your soundbar moves per press. If it keeps
-  happening, run **Volume step > Measure step now**.
+  happening, run **Volume tracking > Measure step now**.
 - **The box is in the wrong place on your TV:** move it in **Position and size**.
 - **The volume bar never fills, or fills too early:** the soundbar's top level differs from the
   TV's. Turn off **Volume bar > Automatic maximum** and set **Maximum level** to the highest

@@ -8,11 +8,10 @@ import android.os.Bundle;
 import android.widget.LinearLayout;
 
 /**
- * Volume step settings: automatic learning or a fixed step, plus guided measurement. Like TV
- * settings, every change is saved at once and Back just leaves the screen. The screen also
- * follows a step the service learns while it is open.
+ * Volume tracking mode and step settings. Changes are saved at once, and the screen follows
+ * a step the service detects while it is open.
  */
-public class StepActivity extends Activity {
+public class VolumeTrackingActivity extends Activity {
     private static final int REQUEST_CALIBRATION = 1;
 
     /* SharedPreferences keeps listeners weakly, so the field holds it. */
@@ -20,7 +19,7 @@ public class StepActivity extends Activity {
             (prefs, key) -> update();
 
     private int maxStep;
-    private Ui.Row autoRow;
+    private Ui.Row modeRow;
     private Ui.Row stepRow;
     private Ui.Row calibrateRow;
 
@@ -32,13 +31,12 @@ public class StepActivity extends Activity {
                 - audio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
 
         LinearLayout column = Ui.screen(this);
-        Ui.add(column, Ui.title(this, "Volume step"), 0);
-        Ui.add(column, Ui.hint(this, "How many volume levels the soundbar moves per remote "
-                + "press. ARC Volume uses it to show the new number right away, before the "
-                + "soundbar confirms it."), Ui.GAP);
-
-        autoRow = Ui.switchRow(this, "Automatic step", v -> toggleAuto());
-        Ui.add(column, autoRow.view, Ui.SECTION);
+        Ui.add(column, Ui.title(this, "Volume tracking"), 0);
+        Ui.add(column, Ui.hint(this, "In automatic and manual modes, the step is how many "
+                + "volume levels the soundbar moves per remote press. ARC Volume uses it to "
+                + "show the new number right away, before the soundbar confirms it."), Ui.GAP);
+        modeRow = Ui.stepperRow(this, "Tracking mode", this::changeMode);
+        Ui.add(column, modeRow.view, Ui.SECTION);
         stepRow = Ui.stepperRow(this, "Step per press", this::changeStep);
         Ui.add(column, stepRow.view, Ui.GAP);
         calibrateRow = Ui.row(this, "Measure step now", v -> startActivityForResult(
@@ -48,7 +46,7 @@ public class StepActivity extends Activity {
         Ui.add(column, calibrateRow.view, Ui.GAP);
 
         update();
-        autoRow.view.requestFocus();
+        modeRow.view.requestFocus();
     }
 
     @Override
@@ -77,17 +75,19 @@ public class StepActivity extends Activity {
         }
     }
 
-    /**
-     * Switching to manual fixes the current step, so the shown value stays in use; switching
-     * back to automatic starts learning from it.
-     */
-    private void toggleAuto() {
-        boolean manual = !AppSettings.stepManual(this);
-        SharedPreferences.Editor editor = AppSettings.prefs(this).edit()
-                .putBoolean(AppSettings.KEY_STEP_MANUAL, manual)
-                .putBoolean(AppSettings.KEY_STEP_HALF, false);
-        if (manual) {
-            editor.putInt(AppSettings.KEY_STEP, currentStep());
+    /** Selects one mode while retaining the manual step for the next time it is chosen. */
+    private void changeMode(int direction) {
+        int mode = AppSettings.reportedVolumeMode(this) ? 2 : AppSettings.stepManual(this) ? 1 : 0;
+        int next = Math.max(0, Math.min(2, mode + direction));
+        if (next == mode) {
+            return;
+        }
+        SharedPreferences.Editor editor = AppSettings.prefs(this).edit();
+        if (next == 2) {
+            editor.putBoolean(AppSettings.KEY_REPORTED_VOLUME_MODE, true);
+        } else {
+            editor.putBoolean(AppSettings.KEY_STEP_MANUAL, next == 1)
+                    .putBoolean(AppSettings.KEY_REPORTED_VOLUME_MODE, false);
         }
         editor.apply();
     }
@@ -121,12 +121,18 @@ public class StepActivity extends Activity {
         boolean half = AppSettings.halfStep(this);
         boolean determined = AppSettings.step(this) != VolumePredictor.UNKNOWN;
         int step = currentStep();
-        autoRow.toggle.setChecked(!manual);
-        autoRow.setSummary(manual ? "Off: ARC Volume always uses the step below."
-                : "On: ARC Volume watches your volume presses in the background and corrects "
-                        + "the step by itself. Nothing to do.");
-        stepRow.setEnabled(manual);
-        calibrateRow.setEnabled(!half);
+        boolean reported = AppSettings.reportedVolumeMode(this);
+        int mode = reported ? 2 : manual ? 1 : 0;
+        String[] names = {"Automatic step", "Manual step", "Reported volume"};
+        modeRow.setValue(Ui.stepperValue(names[mode], mode > 0, mode < 2));
+        modeRow.setSummary(reported
+                ? "Shows the volume reported by the audio device without applying a step or "
+                        + "predicting the value. Updates may be delayed."
+                : manual ? "Immediately updates the displayed value using the step you choose."
+                : "Automatically detects the volume step after a few presses and immediately "
+                        + "updates the displayed value using that step.");
+        stepRow.setEnabled(!reported && manual);
+        calibrateRow.setEnabled(!reported && !half);
         if (half) {
             stepRow.setValue(Ui.stepperValue("0.5", false, true));
             stepRow.setSummary("Experimental, for receivers that move 0.5 per press. Needs a TV "

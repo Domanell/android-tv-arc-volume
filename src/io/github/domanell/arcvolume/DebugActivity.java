@@ -130,15 +130,21 @@ public class DebugActivity extends Activity {
 
     private String streamLine() {
         int step = AppSettings.step(this);
+        String mode;
+        if (AppSettings.reportedVolumeMode(this)) {
+            mode = "mode reported volume";
+        } else {
+            String value = AppSettings.halfStep(this) ? "0.5"
+                    : String.valueOf(step == VolumePredictor.UNKNOWN
+                            ? VolumePredictor.DEFAULT_STEP : step);
+            mode = "step " + value + (AppSettings.stepManual(this) ? " manual" : " automatic")
+                    + (step == VolumePredictor.UNKNOWN && !AppSettings.halfStep(this)
+                            ? " (not found yet)" : "");
+        }
         return "index " + audio.getStreamVolume(AudioManager.STREAM_MUSIC) + " ("
                 + audio.getStreamMinVolume(AudioManager.STREAM_MUSIC) + ".."
                 + audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + "), muted "
-                + audio.isStreamMute(AudioManager.STREAM_MUSIC) + ", step "
-                + (AppSettings.halfStep(this) ? "0.5"
-                        : String.valueOf(step == VolumePredictor.UNKNOWN
-                                ? VolumePredictor.DEFAULT_STEP : step))
-                + (AppSettings.stepManual(this) ? " manual" : " automatic")
-                + (step == VolumePredictor.UNKNOWN ? " (not found yet)" : "");
+                + audio.isStreamMute(AudioManager.STREAM_MUSIC) + ", " + mode;
     }
 
     private String statePage() {

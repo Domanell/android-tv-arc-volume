@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
     private Ui.Row allowRow;
     private Ui.Row positionRow;
     private Ui.Row barRow;
-    private Ui.Row stepRow;
+    private Ui.Row trackingRow;
     private Ui.Row permissionsRow;
     private Ui.Row previewRow;
     /** The overlay permission was offered once since this screen was created. */
@@ -63,9 +63,9 @@ public class MainActivity extends Activity {
         positionRow = Ui.row(this, "Position and size",
                 v -> startActivity(new Intent(this, PositionActivity.class)));
         Ui.add(column, positionRow.view, Ui.SECTION);
-        stepRow = Ui.row(this, "Volume step",
-                v -> startActivity(new Intent(this, StepActivity.class)));
-        Ui.add(column, stepRow.view, Ui.GAP);
+        trackingRow = Ui.row(this, "Volume tracking",
+                v -> startActivity(new Intent(this, VolumeTrackingActivity.class)));
+        Ui.add(column, trackingRow.view, Ui.GAP);
         barRow = Ui.row(this, "Volume bar",
                 v -> startActivity(new Intent(this, BarActivity.class)));
         Ui.add(column, barRow.view, Ui.GAP);
@@ -143,9 +143,16 @@ public class MainActivity extends Activity {
                 : AppSettings.barMax(this) == AppSettings.BAR_MAX_AUTO
                         ? "On, automatic maximum" : "On, full at " + AppSettings.barMax(this));
         int step = AppSettings.step(this);
-        stepRow.setSummary((AppSettings.stepManual(this) ? "Manual" : "Automatic") + ", "
-                + (step == VolumePredictor.UNKNOWN
-                        ? VolumePredictor.DEFAULT_STEP + " (default)" : String.valueOf(step)));
+        String stepSummary;
+        if (AppSettings.reportedVolumeMode(this)) {
+            stepSummary = "Reported volume";
+        } else {
+            String value = AppSettings.halfStep(this) ? "0.5"
+                    : step == VolumePredictor.UNKNOWN ? VolumePredictor.DEFAULT_STEP + " (default)"
+                    : String.valueOf(step);
+            stepSummary = (AppSettings.stepManual(this) ? "Manual" : "Automatic") + ", " + value;
+        }
+        trackingRow.setSummary(stepSummary);
         permissionsRow.setSummary(!overlay ? "Display over other apps is not allowed"
                 : AppSettings.autoStartVerified(this)
                         ? "Auto-start verified after TV boot" : "Auto-start not verified yet");

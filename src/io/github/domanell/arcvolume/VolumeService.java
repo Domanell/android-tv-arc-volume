@@ -95,6 +95,7 @@ public class VolumeService extends Service {
     private VolumePredictor predictor;
     /** Set while the half-step mode is on; it then replaces the predictor. */
     private HalfStepTracker halfTracker;
+    private final ReportedVolume reported = new ReportedVolume();
     private long lastKeyPressAt = Long.MIN_VALUE / 2;
     private long hideAt;
     /** The current burst saw a learning pause, so it must not count as evidence. */
@@ -262,15 +263,23 @@ public class VolumeService extends Service {
         int levelHalves = 2 * volume;
         boolean keyPress = false;
         if (ACTION_VOLUME_CHANGED.equals(action)) {
-            if (halfTracker != null) {
-                int flags = flagsOf(intent);
+            int eventFlags = flagsOf(intent);
+            int eventValue = intent.getIntExtra(EXTRA_VALUE, ReportedVolume.UNKNOWN);
+            reported.onEvent(eventFlags, eventValue);
+            if (AppSettings.reportedVolumeMode(this)) {
+                levelHalves = 2 * reported.value();
+                keyPress = eventFlags != HalfStepTracker.NO_FLAGS
+                        && (eventFlags & HalfStepTracker.FLAG_FROM_KEY) != 0;
+            } else if (halfTracker != null) {
                 levelHalves = halfTracker.onIndex(intent.getIntExtra(EXTRA_PREV_VALUE, volume),
-                        volume, flags);
-                keyPress = HalfStepTracker.isKeyPress(flags);
+                        volume, eventFlags);
+                keyPress = HalfStepTracker.isKeyPress(eventFlags);
             } else {
                 levelHalves = 2 * predictor.onIndex(volume);
                 keyPress = predictor.wasKeyPress();
             }
+        } else if (AppSettings.reportedVolumeMode(this)) {
+            levelHalves = 2 * reported.value();
         } else if (halfTracker != null) {
             levelHalves = halfTracker.shown();
         }
@@ -297,6 +306,9 @@ public class VolumeService extends Service {
                             + " mute=" + (muted ? "Y" : "N") + raw
                     : "MUTE now=" + volume + " mute=" + (muted ? "Y" : "N") + raw);
         }
+        if (AppSettings.reportedVolumeMode(this) && levelHalves < 0 && !muted) {
+            return;
+        }
         renderHalves(levelHalves, muted);
         showOverlay();
         handler.removeCallbacks(settleRunnable);
@@ -308,6 +320,9 @@ public class VolumeService extends Service {
         boolean muted = audio.isStreamMute(AudioManager.STREAM_MUSIC);
         boolean learn = !learningPaused && !burstPaused;
         burstPaused = false;
+        if (AppSettings.reportedVolumeMode(this)) {
+            return;
+        }
         if (halfTracker != null) {
             int halves = halfTracker.settle(volume);
             if (DebugLog.recording()) {
@@ -351,7 +366,18 @@ public class VolumeService extends Service {
     }
 
     private void onSettingChanged(String key) {
-        if (AppSettings.KEY_STEP.equals(key) || AppSettings.KEY_STEP_MANUAL.equals(key)) {
+        if (AppSettings.KEY_REPORTED_VOLUME_MODE.equals(key)) {
+            handler.removeCallbacks(settleRunnable);
+            removeOverlay();
+            if (!AppSettings.reportedVolumeMode(this)) {
+                int step = AppSettings.step(this);
+                predictor = new VolumePredictor(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
+                        step, step != VolumePredictor.UNKNOWN, !AppSettings.stepManual(this),
+                        audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
+                        audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+            }
+            applyHalfMode();
+        } else if (AppSettings.KEY_STEP.equals(key) || AppSettings.KEY_STEP_MANUAL.equals(key)) {
             int step = AppSettings.step(this);
             boolean determined = step != VolumePredictor.UNKNOWN;
             boolean learning = !AppSettings.stepManual(this);
@@ -377,7 +403,7 @@ public class VolumeService extends Service {
 
     /** Starts or stops the half-step mode to match the settings. */
     private void applyHalfMode() {
-        boolean half = AppSettings.halfStep(this);
+        boolean half = AppSettings.halfStep(this) && !AppSettings.reportedVolumeMode(this);
         if (half && halfTracker == null) {
             halfTracker = new HalfStepTracker(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
                     audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
