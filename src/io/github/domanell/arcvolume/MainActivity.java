@@ -80,6 +80,10 @@ public class MainActivity extends Activity {
                 v -> startActivity(new Intent(this, DebugActivity.class)));
         debugRow.setSummary("Volume events seen by the app, for troubleshooting");
         Ui.add(column, debugRow.view, Ui.GAP);
+        Ui.Row aboutRow = Ui.row(this, "About",
+                v -> startActivity(new Intent(this, AboutActivity.class)));
+        aboutRow.setSummary("Version " + versionName());
+        Ui.add(column, aboutRow.view, Ui.GAP);
 
         (Settings.canDrawOverlays(this) ? positionRow : allowRow).view.requestFocus();
     }
