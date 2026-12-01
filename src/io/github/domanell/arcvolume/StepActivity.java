@@ -32,7 +32,7 @@ public class StepActivity extends Activity {
 
         LinearLayout column = Ui.screen(this);
         Ui.add(column, Ui.title(this, "Volume step"), 0);
-        Ui.add(column, Ui.hint(this, "How many volume levels the soundbar moves per remote "
+        Ui.add(column, Ui.bodyMuted(this, "How many volume levels the soundbar moves per remote "
                 + "press. ARC Volume uses it to show the new number right away, before the "
                 + "soundbar confirms it."), Ui.GAP);
 

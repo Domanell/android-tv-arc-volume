@@ -22,7 +22,10 @@ public class MainActivity extends Activity {
     private static final long STATUS_DELAY_MS = 700;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable refreshRunnable = this::refresh;
+    private final Runnable refreshRunnable = () -> {
+        starting = false;
+        refresh();
+    };
 
     private TextView statusChip;
     private TextView statusDetail;
@@ -33,6 +36,12 @@ public class MainActivity extends Activity {
     private Ui.Row permissionsRow;
     /** The overlay permission was offered once since this screen was created. */
     private boolean overlayAsked;
+    /**
+     * True from when this screen starts the service until the delayed refresh. The service
+     * reports itself as background until its foreground start completes, so while this is true
+     * that state shows as Starting, without the explanation that would shift the list.
+     */
+    private boolean starting;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,13 +52,9 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.addView(Ui.title(this, "ARC Volume"));
-        statusChip = Ui.statusChip(this);
-        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        chipParams.leftMargin = Ui.dp(this, 16);
-        header.addView(statusChip, chipParams);
         header.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1));
-        header.addView(Ui.hint(this, "v" + versionName()));
+        statusChip = Ui.statusChip(this);
+        header.addView(statusChip);
         Ui.add(column, header, 0);
 
         statusDetail = Ui.add(column, Ui.body(this, ""), Ui.SECTION);
@@ -89,6 +94,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (VolumeService.state(this) == VolumeService.STOPPED) {
             VolumeService.start(this, "launcher");
+            starting = true;
         }
         if (!overlayAsked && !Settings.canDrawOverlays(this)) {
             overlayAsked = true;
@@ -112,7 +118,9 @@ public class MainActivity extends Activity {
          * needs attention, which keeps all rows on one screen when everything is in order.
          */
         String detail = null;
-        if (!overlay) {
+        if (overlay && starting && state != VolumeService.FOREGROUND) {
+            Ui.setStatusChip(statusChip, "Starting", Ui.STATUS_WARN);
+        } else if (!overlay) {
             Ui.setStatusChip(statusChip, "Not allowed", Ui.STATUS_ERROR);
             detail = "Display over other apps is not allowed. ARC Volume needs this permission "
                     + "to show the volume.";
