@@ -31,7 +31,6 @@ public class MainActivity extends Activity {
     private Ui.Row barRow;
     private Ui.Row stepRow;
     private Ui.Row permissionsRow;
-    private Ui.Row previewRow;
     /** The overlay permission was offered once since this screen was created. */
     private boolean overlayAsked;
 
@@ -72,8 +71,6 @@ public class MainActivity extends Activity {
         permissionsRow = Ui.row(this, "Permissions and auto-start",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
         Ui.add(column, permissionsRow.view, Ui.GAP);
-        previewRow = Ui.row(this, "Show preview", v -> showPreview());
-        Ui.add(column, previewRow.view, Ui.GAP);
         Ui.Row debugRow = Ui.row(this, "Debug log",
                 v -> startActivity(new Intent(this, DebugActivity.class)));
         debugRow.setSummary("Volume events seen by the app, for troubleshooting");
@@ -149,9 +146,6 @@ public class MainActivity extends Activity {
         permissionsRow.setSummary(!overlay ? "Display over other apps is not allowed"
                 : AppSettings.autoStartVerified(this)
                         ? "Auto-start verified after TV boot" : "Auto-start not verified yet");
-        previewRow.setSummary(overlay ? "Shows the volume box for a moment"
-                : "Needs display over other apps");
-        previewRow.setEnabled(overlay);
     }
 
     /** Shows or hides a row; returns true if it was hidden while it had focus. */
@@ -176,11 +170,6 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Allow", (dialog, which) -> SystemScreens.openOverlaySettings(this))
                 .setNegativeButton("Not now", null)
                 .show();
-    }
-
-    private void showPreview() {
-        VolumeService.preview(this);
-        refreshSoon();
     }
 
     private String versionName() {
