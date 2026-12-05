@@ -19,6 +19,8 @@ as a number right under the TV's own volume panel, and hides it together with th
   for any other TV.
 - Detects by itself how many levels your soundbar moves per press (for example 2 on a Sony
   HT-S350), so the number is right without any setup.
+- Has a 0.5 step for receivers that move the volume by half a level, and a mode that shows only
+  the levels the receiver reports, for receivers whose volume jumps during rapid presses.
 - Can show a vertical [volume bar](#settings) above the number. It is for TVs that show no volume
   panel at all while a soundbar is connected, and for volume changed from another device: the
   receiver's own remote, or another device on HDMI such as an Android box. Some TVs ignore
@@ -60,11 +62,14 @@ Open **ARC Volume** from the app list.
   move faster), then press OK. Use Left/Right on **Scale** to make it bigger or smaller.
   **Reset to default** puts it back under the TCL panel. While you are here, you can press the
   volume buttons to compare with the TV's own panel.
-- **Volume tracking:** choose how the app follows volume changes. **Automatic step** detects a
-  step and **Manual step** uses your chosen step to update the number immediately. The experimental
-  **Reported volume** mode shows the last observed HDMI audio level without prediction; it needs a
-  TV that marks those events, and updates may be delayed. To measure a step, select **Measure step
-  now** and press Volume up three times, pausing after each press.
+- **Volume tracking:** choose how the number follows the volume. **Automatic step** learns the
+  soundbar's step and shows the new number right away. **Manual step** uses the step you set,
+  including an experimental 0.5 step for receivers that move by half a level. **Reported volume**
+  shows only the levels the receiver reports, without predicting the next one. See
+  [How it works](#how-it-works) for details.
+
+  This screen also has a tool that measures your soundbar's step: select **Measure step now** and
+  follow the instructions on screen.
 - **Volume bar:** off by default. Turn it on if your TV shows no volume panel of its own, or if
   you change the volume from the receiver or from another device on HDMI and the TV does not
   react. **Show volume bar** adds a vertical bar above the number that fills from the bottom
@@ -137,11 +142,33 @@ To undo it, run the last command with `default` instead of `allow`, or uninstall
 
 The TV sends volume button presses to the soundbar over HDMI-CEC, and the soundbar reports its
 level back. Android keeps that level, but in ARC "full volume" mode the TV's panel does not show
-it. ARC Volume reads the level and draws it in a small overlay.
+it. The soundbar also reports its level when you change the volume with its own remote or from
+another HDMI device; if the TV passes that report on to Android, ARC Volume shows it too. ARC
+Volume reads the level and draws it in a small overlay.
 
 After a press, the TV first moves its own value by one, and the soundbar's real level arrives
-about 300 ms later. ARC Volume learns how far the soundbar moves per press and shows the expected
-level right away; the soundbar's report then confirms it.
+about 300 ms later. What ARC Volume shows in between depends on the mode chosen in **Volume
+tracking**.
+
+- **Automatic step:** the default. ARC Volume learns how many levels the soundbar moves per press
+  and uses it to predict the new level right away. When the real level arrives from the soundbar,
+  ARC Volume shows it instead of the prediction.
+- **Manual step:** works like Automatic step, but uses the step you set in **Step per press**
+  instead of learning it. There are two kinds of step:
+  - **1 or more:** the number of levels a soundbar or receiver moves per press. ARC Volume
+    predicts the new level with it, and the real level replaces the prediction when it arrives.
+    Use it when the automatic step is wrong or when you already know the step.
+  - **0.5, experimental:** for receivers that move the volume by half a level per press. The
+    receiver reports only whole numbers, so ARC Volume estimates the halves: each press on the TV
+    remote moves the number by 0.5. With the receiver's own remote the number moves in whole
+    steps. Needs a TV that marks remote presses (supported on TCL).
+- **Reported volume:** shows only the last level the audio device reported, without using a step
+  to predict the next value, so updates may be delayed. Use it if the predicted number jumps back
+  and forth, for example when the receiver speeds up the volume during rapid presses. During rapid
+  presses on the TV remote the number stays where it is and shows the final level once you stop.
+  A press on the receiver's own remote is not shown if the receiver does not report it to the TV.
+  This mode needs a TV that marks HDMI audio updates (supported on TCL); otherwise no number is
+  shown.
 
 ## Troubleshooting
 

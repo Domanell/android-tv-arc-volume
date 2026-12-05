@@ -126,8 +126,10 @@ public class VolumeTrackingActivity extends Activity {
         String[] names = {"Automatic step", "Manual step", "Reported volume"};
         modeRow.setValue(Ui.stepperValue(names[mode], mode > 0, mode < 2));
         modeRow.setSummary(reported
-                ? "Shows the volume reported by the audio device without applying a step or "
-                        + "predicting the value. Updates may be delayed."
+                ? "Shows the last volume reported by the audio device, without using a step "
+                        + "to predict the next value, so updates may be delayed. Needs a TV that "
+                        + "marks HDMI audio updates (supported on TCL); otherwise no number is "
+                        + "shown."
                 : manual ? "Immediately updates the displayed value using the step you choose."
                 : "Automatically detects the volume step after a few presses and immediately "
                         + "updates the displayed value using that step.");
@@ -136,7 +138,8 @@ public class VolumeTrackingActivity extends Activity {
         if (half) {
             stepRow.setValue(Ui.stepperValue("0.5", false, true));
             stepRow.setSummary("Experimental, for receivers that move 0.5 per press. Needs a TV "
-                    + "that marks remote presses (TCL); otherwise the number stays whole.");
+                    + "that marks remote presses (supported on TCL); otherwise the number stays "
+                    + "whole.");
         } else if (manual) {
             stepRow.setValue(Ui.stepperValue(String.valueOf(step), true, step < maxStep));
             stepRow.setSummary("Left/Right to change. Below 1 is the experimental half step.");
