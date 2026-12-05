@@ -258,6 +258,12 @@ SHA-256 7c:67:13:97:79:fe:57:1c:9c:1e:9b:90:7a:3d:05:32:6c:69:5d:81:42:34:80:67:
 Logs: `adb logcat -s ArcVolume`. To log every volume event too, run
 `adb shell setprop log.tag.ArcVolume DEBUG` first.
 
+## Support the developer
+
+If you find ARC Volume useful, you can [support its development on Ko-fi](https://ko-fi.com/domanell).
+
+[<img src="https://storage.ko-fi.com/cdn/kofi2.png" width="220" alt="Support me on Ko-fi">](https://ko-fi.com/domanell)
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
