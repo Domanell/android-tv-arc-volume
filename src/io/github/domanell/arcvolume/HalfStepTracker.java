@@ -15,13 +15,6 @@ package io.github.domanell.arcvolume;
  * which stays closer to a silent receiver than the index, which moves a whole level per press.
  */
 final class HalfStepTracker {
-    /** Press-origin bit in the broadcast flags (AudioManager.FLAG_FROM_KEY, hidden). */
-    static final int FLAG_FROM_KEY = 1 << 12;
-    /** Bit marking an HDMI-CEC system audio report (AudioManager.FLAG_HDMI_SYSTEM_AUDIO_VOLUME, hidden). */
-    static final int FLAG_HDMI_REPORT = 1 << 8;
-    /** Passed as flags when the broadcast carries none. */
-    static final int NO_FLAGS = -1;
-
     private final int min;
     private final int max;
     private int shown;
@@ -42,7 +35,7 @@ final class HalfStepTracker {
 
     /** Whether the flags mark a remote key press handled by the TV; true too when there are none. */
     static boolean isKeyPress(int flags) {
-        return flags == NO_FLAGS || (flags & FLAG_FROM_KEY) != 0;
+        return flags == VolumeFlags.NONE || VolumeFlags.fromKey(flags);
     }
 
     /**
@@ -50,14 +43,14 @@ final class HalfStepTracker {
      * cannot be told apart, so the index is shown as it is.
      */
     int onIndex(int previous, int index, int flags) {
-        boolean local = flags != NO_FLAGS && (flags & FLAG_FROM_KEY) != 0
-                && (flags & FLAG_HDMI_REPORT) == 0 && Math.abs(index - previous) == 1;
+        boolean local = VolumeFlags.fromKey(flags) && !VolumeFlags.hdmiReport(flags)
+                && Math.abs(index - previous) == 1;
         if (local) {
             shown = Math.max(min, Math.min(max, shown + Integer.signum(index - previous)));
             pendingLocal = true;
         } else {
-            boolean compatibleReport = flags != NO_FLAGS && (flags & FLAG_HDMI_REPORT) != 0
-                    && pendingLocal && Math.abs(shown - 2 * index) <= 1;
+            boolean compatibleReport = VolumeFlags.hdmiReport(flags) && pendingLocal
+                    && Math.abs(shown - 2 * index) <= 1;
             if (!compatibleReport) {
                 shown = 2 * index;
             }

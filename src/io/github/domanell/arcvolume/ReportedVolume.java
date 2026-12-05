@@ -7,8 +7,7 @@ final class ReportedVolume {
     private int last = UNKNOWN;
 
     int onEvent(int flags, int value) {
-        if (flags >= 0
-                && (flags & HalfStepTracker.FLAG_HDMI_REPORT) != 0 && value >= 0) {
+        if (flags >= 0 && (flags & VolumeFlags.HDMI_REPORT) != 0 && value >= 0) {
             last = value;
         }
         return last;

@@ -256,8 +256,7 @@ public class VolumeService extends Service {
             reported.onEvent(eventFlags, eventValue);
             if (AppSettings.reportedVolumeMode(this)) {
                 levelHalves = 2 * reported.value();
-                keyPress = eventFlags != HalfStepTracker.NO_FLAGS
-                        && (eventFlags & HalfStepTracker.FLAG_FROM_KEY) != 0;
+                keyPress = VolumeFlags.fromKey(eventFlags);
             } else if (halfTracker != null) {
                 levelHalves = halfTracker.onIndex(intent.getIntExtra(EXTRA_PREV_VALUE, volume),
                         volume, eventFlags);
@@ -397,11 +396,10 @@ public class VolumeService extends Service {
     }
 
     /**
-     * The flags of a volume broadcast, or {@link HalfStepTracker#NO_FLAGS} when the TV adds
-     * none. Stock Android does not put them in this broadcast; TCL firmware does.
+     * The flags of a volume broadcast, or {@link VolumeFlags#NONE} when the TV adds none.
      */
     private static int flagsOf(Intent intent) {
-        return intent.getIntExtra(EXTRA_FLAGS, HalfStepTracker.NO_FLAGS);
+        return intent.getIntExtra(EXTRA_FLAGS, VolumeFlags.NONE);
     }
 
     /** A level in half-units as text: "52" or "52.5". */

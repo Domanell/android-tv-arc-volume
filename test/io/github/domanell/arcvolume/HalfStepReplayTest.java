@@ -27,7 +27,7 @@ public final class HalfStepReplayTest {
         check("clamped to the minimum", new HalfStepTracker(0, 0, 100).onIndex(1, 0, 4097) == 0);
         check("clamped to the maximum", new HalfStepTracker(100, 0, 100).onIndex(99, 100, 4097) == 200);
         check("key press flag", HalfStepTracker.isKeyPress(4097) && !HalfStepTracker.isKeyPress(256)
-                && HalfStepTracker.isKeyPress(HalfStepTracker.NO_FLAGS));
+                && HalfStepTracker.isKeyPress(VolumeFlags.NONE));
 
         /* A receiver that never reports: half a level per press, a report replaces the estimate. */
         HalfStepTracker silent = new HalfStepTracker(50, 0, 100);
