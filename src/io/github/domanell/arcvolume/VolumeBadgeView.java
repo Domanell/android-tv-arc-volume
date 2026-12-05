@@ -13,60 +13,50 @@ import android.view.View;
 
 /**
  * Volume level (or a crossed-out speaker when muted) in a box styled like the TCL volume
- * panel it sits under: same width, near-square corners, translucent black, no border.
- * Optionally a vertical level bar of the same width sits above the box. The whole badge
- * scales with one percentage.
+ * panel by default: same width, near-square corners, translucent black, no border. Width,
+ * height, number size, color and background are adjustable.
  */
 final class VolumeBadgeView extends View {
     static final int WIDTH_DP = 44;
     static final int HEIGHT_DP = 32;
-    /* The bar panel has the size of the TCL panel (44x200 dp) and sits 3 dp above the number box. */
-    static final int BAR_HEIGHT_DP = 200;
-    static final int BAR_GAP_DP = 3;
 
-    /*
-     * The TCL panel is black at about 60% opacity. The system caps this overlay window
-     * at alpha 0.8, so 0xBF (75%) here ends up at the same 60% on screen.
-     */
-    private static final int BACKGROUND = 0xBF000000;
+    /** Colors offered for the number and the bar fill, saved as ARGB values. */
+    static final int[] COLORS = {
+            0xFFFFFFFF, 0xFFFDD663, 0xFFFCAD70, 0xFFF28B82, 0xFFFF8BCB,
+            0xFFC58AF9, 0xFF8AB4F8, 0xFF78D9EC, 0xFF81C995, 0xFF00FF00};
+    static final String[] COLOR_NAMES = {
+            "White", "Yellow", "Orange", "Red", "Pink", "Purple", "Blue", "Cyan", "Green",
+            "Retro green"};
+
     private static final int MUTED_ICON = 0xFFFF6B6B;
     private static final float ICON_UNITS = 24f;
-    private static final float TEXT_SP = 16;
-    private static final float CORNER_DP = 1;
-    private static final float ICON_DP = 20;
-    private static final int BAR_TRACK = 0x40FFFFFF;
-    private static final float BAR_TRACK_DP = 6;
-    /** Distance from the bar's top and bottom edge to the ends of its track. */
-    private static final float BAR_INSET_DP = 12;
+    static final float CORNER_DP = 1;
+    /**
+     * Alpha of the overlay windows and of the preview samples: the highest alpha at which an
+     * untouchable overlay still lets touches through to the window below.
+     */
+    static final float OVERLAY_ALPHA = AppSettings.MAX_BACKGROUND / 100f;
+    /** The muted icon takes this share of the box height, and at most 60% of its width. */
+    private static final float ICON_SHARE = 20f / HEIGHT_DP;
 
     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint iconStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path speaker = new Path();
-    private final Path trackPath = new Path();
     private final RectF box = new RectF();
-    private final RectF track = new RectF();
 
-    private int scale = AppSettings.DEFAULT_SCALE;
+    private int widthDp = WIDTH_DP;
+    private int heightDp = HEIGHT_DP;
     private String label = "";
     private boolean muted;
-    private boolean bar;
-    private float fill;
 
     VolumeBadgeView(Context context) {
         super(context);
-        backgroundPaint.setColor(BACKGROUND);
-        textPaint.setColor(Color.WHITE);
         textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setFontFeatureSettings("tnum");
-        applyTextSize();
-
-        trackPaint.setColor(BAR_TRACK);
-        fillPaint.setColor(Color.WHITE);
+        setAppearance(COLORS[0], AppSettings.DEFAULT_BACKGROUND, AppSettings.DEFAULT_TEXT_SP);
 
         iconFill.setColor(MUTED_ICON);
         iconStroke.setColor(MUTED_ICON);
@@ -83,68 +73,71 @@ final class VolumeBadgeView extends View {
         speaker.close();
     }
 
-    /** {@code fill} is the share of the bar to fill, 0 to 1; a muted badge shows an empty bar. */
-    void setState(int volume, boolean muted, float fill) {
-        setState(String.valueOf(volume), muted, fill);
+    void setState(int volume, boolean muted) {
+        setState(String.valueOf(volume), muted);
     }
 
-    void setState(String label, boolean muted, float fill) {
+    void setState(String label, boolean muted) {
         this.label = label;
         this.muted = muted;
-        this.fill = fill;
         invalidate();
     }
 
-    /** Shows or hides the level bar above the number box, which makes the badge taller. */
-    void setBar(boolean bar) {
-        if (bar == this.bar) {
+    void setSize(int widthDp, int heightDp) {
+        if (widthDp == this.widthDp && heightDp == this.heightDp) {
             return;
         }
-        this.bar = bar;
+        this.widthDp = widthDp;
+        this.heightDp = heightDp;
         requestLayout();
         invalidate();
-    }
-
-    /** Scales the box, number and icon together; {@code percent} 100 is the TCL size. */
-    void setScale(int percent) {
-        if (percent == scale) {
-            return;
-        }
-        scale = percent;
-        applyTextSize();
-        requestLayout();
-        invalidate();
-    }
-
-    /** Badge size in pixels for a size in dp at the given scale. */
-    static int sizePx(int sizeDp, int scalePercent, float density) {
-        return Math.round(sizeDp * density * scalePercent / 100f);
-    }
-
-    /** Height above the number box taken by the level bar and its gap, in dp before scaling. */
-    static int barOffsetDp(boolean bar) {
-        return bar ? BAR_HEIGHT_DP + BAR_GAP_DP : 0;
-    }
-
-    /** Badge height in dp, with or without the level bar. */
-    static int heightDp(boolean bar) {
-        return HEIGHT_DP + barOffsetDp(bar);
     }
 
     /**
-     * Screen frame of the whole badge, bar included, for a number box anchored by its top-right
-     * corner (see {@link AppSettings#KEY_RIGHT_DP} and {@link AppSettings#KEY_TOP_DP}). The bar
-     * extends upward from the box, so the box stays where it is whether the bar is shown or not.
-     * The frame is moved back inside the screen if any part of it would be outside.
+     * Sets the color of the number, the background opacity as seen on screen and the number
+     * size in sp.
+     */
+    void setAppearance(int color, int backgroundPercent, int textSp) {
+        textPaint.setColor(color);
+        backgroundPaint.setColor(backgroundColor(backgroundPercent));
+        textPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, textSp,
+                getResources().getDisplayMetrics()));
+        invalidate();
+    }
+
+    /** Applies the saved size and appearance of the number box. */
+    void applySaved() {
+        Context context = getContext();
+        setSize(AppSettings.widthDp(context), AppSettings.heightDp(context));
+        setAppearance(AppSettings.color(context), AppSettings.background(context),
+                AppSettings.textSp(context));
+    }
+
+    /**
+     * Black at the given opacity as seen on screen. The element is drawn at
+     * {@link #OVERLAY_ALPHA}, so the color is drawn at percent / 80 of full alpha.
+     */
+    static int backgroundColor(int percent) {
+        int alpha = Math.round(255f * percent / AppSettings.MAX_BACKGROUND);
+        return Color.argb(Math.min(255, alpha), 0, 0, 0);
+    }
+
+    static int px(int dp, float density) {
+        return Math.round(dp * density);
+    }
+
+    /**
+     * Screen frame of an element of {@code widthDp} x {@code heightDp}, anchored by its top-right
+     * corner: {@code rightDp} from the right screen edge and {@code topDp} below the vertical
+     * screen center. The frame is moved back inside the screen if any part of it would be
+     * outside.
      */
     static Rect frame(int screenWidth, int screenHeight, float density,
-            int rightDp, int topDp, int scalePercent, boolean bar) {
-        int width = sizePx(WIDTH_DP, scalePercent, density);
-        int offset = sizePx(barOffsetDp(bar), scalePercent, density);
-        int height = sizePx(HEIGHT_DP, scalePercent, density) + offset;
+            int rightDp, int topDp, int widthDp, int heightDp) {
+        int width = px(widthDp, density);
+        int height = px(heightDp, density);
         int left = clamp(screenWidth - Math.round(rightDp * density) - width, 0, screenWidth - width);
-        int top = clamp(screenHeight / 2 + Math.round(topDp * density) - offset,
-                0, screenHeight - height);
+        int top = clamp(screenHeight / 2 + Math.round(topDp * density), 0, screenHeight - height);
         return new Rect(left, top, left + width, top + height);
     }
 
@@ -155,57 +148,29 @@ final class VolumeBadgeView extends View {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         float density = getResources().getDisplayMetrics().density;
-        setMeasuredDimension(sizePx(WIDTH_DP, scale, density),
-                sizePx(heightDp(bar), scale, density));
+        setMeasuredDimension(px(widthDp, density), px(heightDp, density));
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         float cornerRadius = dp(CORNER_DP);
-        int boxHeight = sizePx(HEIGHT_DP, scale, getResources().getDisplayMetrics().density);
-        float boxTop = getHeight() - boxHeight;
-        if (bar) {
-            drawBar(canvas, boxTop - dp(BAR_GAP_DP), cornerRadius);
-        }
-        box.set(0, boxTop, getWidth(), getHeight());
+        box.set(0, 0, getWidth(), getHeight());
         canvas.drawRoundRect(box, cornerRadius, cornerRadius, backgroundPaint);
 
         if (muted) {
-            drawMutedIcon(canvas, boxTop, boxHeight);
+            drawMutedIcon(canvas);
             return;
         }
         Paint.FontMetrics metrics = textPaint.getFontMetrics();
-        float baseline = boxTop + boxHeight / 2f - (metrics.ascent + metrics.descent) / 2;
+        float baseline = getHeight() / 2f - (metrics.ascent + metrics.descent) / 2;
         canvas.drawText(label, getWidth() / 2f, baseline, textPaint);
     }
 
-    /** Draws the bar panel from the top down to {@code bottom}: a thin track filled from below. */
-    private void drawBar(Canvas canvas, float bottom, float cornerRadius) {
-        box.set(0, 0, getWidth(), bottom);
-        canvas.drawRoundRect(box, cornerRadius, cornerRadius, backgroundPaint);
-
-        float trackWidth = dp(BAR_TRACK_DP);
-        float inset = dp(BAR_INSET_DP);
-        float left = (getWidth() - trackWidth) / 2;
-        track.set(left, inset, left + trackWidth, bottom - inset);
-        trackPath.reset();
-        trackPath.addRoundRect(track, trackWidth / 2, trackWidth / 2, Path.Direction.CW);
-        canvas.drawPath(trackPath, trackPaint);
-        if (muted || fill <= 0) {
-            return;
-        }
+    /** Draws a crossed-out speaker from a 24x24 unit box, centered in the box. */
+    private void drawMutedIcon(Canvas canvas) {
+        float iconSize = Math.min(getHeight() * ICON_SHARE, getWidth() * 0.6f);
         canvas.save();
-        canvas.clipPath(trackPath);
-        canvas.drawRect(track.left, track.bottom - Math.min(fill, 1f) * track.height(),
-                track.right, track.bottom, fillPaint);
-        canvas.restore();
-    }
-
-    /** Draws a crossed-out speaker from a 24x24 unit box, centered in the number box. */
-    private void drawMutedIcon(Canvas canvas, float boxTop, int boxHeight) {
-        float iconSize = dp(ICON_DP);
-        canvas.save();
-        canvas.translate((getWidth() - iconSize) / 2, boxTop + (boxHeight - iconSize) / 2);
+        canvas.translate((getWidth() - iconSize) / 2, (getHeight() - iconSize) / 2);
         canvas.scale(iconSize / ICON_UNITS, iconSize / ICON_UNITS);
         canvas.drawPath(speaker, iconFill);
         canvas.drawLine(16, 9, 22, 15, iconStroke);
@@ -213,13 +178,7 @@ final class VolumeBadgeView extends View {
         canvas.restore();
     }
 
-    private void applyTextSize() {
-        textPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
-                TEXT_SP * scale / 100f, getResources().getDisplayMetrics()));
-    }
-
-    /** Scaled dp. */
     private float dp(float value) {
-        return value * getResources().getDisplayMetrics().density * scale / 100f;
+        return value * getResources().getDisplayMetrics().density;
     }
 }

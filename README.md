@@ -7,25 +7,26 @@ have to guess how loud it is.
 ARC Volume fixes that. Every time you change the volume, it shows the soundbar's current level
 as a number right under the TV's own volume panel, and hides it together with the panel.
 
-|                                   Without ARC Volume                                    |                                           With ARC Volume                                           |                                                    With the optional volume bar                                                    |
-| :-------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------: |
+|                                   Without ARC Volume                                    |                                           With ARC Volume                                           |                                             With the optional volume bar                                             |
+| :-------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------: |
 | <img src="docs/before.png" alt="TCL volume panel with only + and - arrows" width="200"> | <img src="docs/after.png" alt="TCL volume panel with the ARC Volume level 30 under it" width="200"> | <img src="docs/bar.png" alt="ARC Volume bar and the level 28, for a TV that hides its own volume panel" width="200"> |
 
 ## What it does
 
-- Shows the soundbar's volume level as a number as soon as you press the remote.
-- Shows a crossed-out speaker when the sound is muted.
-- Fits the TCL Google TV volume panel out of the box; you can move the box and change its size
-  for any other TV.
+- Shows the soundbar's volume level as a number as soon as you press the remote, and a
+  crossed-out speaker when the sound is muted.
+
 - Detects by itself how many levels your soundbar moves per press (for example 2 on a Sony
   HT-S350), so the number is right without any setup.
 - Has a 0.5 step for receivers that move the volume by half a level, and a mode that shows only
   the levels the receiver reports, for receivers whose volume jumps during rapid presses.
-- Can show a vertical [volume bar](#settings) above the number. It is for TVs that show no volume
-  panel at all while a soundbar is connected, and for volume changed from another device: the
+- Can show a volume bar next to the number. It is for TVs that show no volume panel at
+  all while a soundbar is connected, and for volume changed from another device: the
   receiver's own remote, or another device on HDMI such as an Android box. Some TVs ignore
   those changes and show nothing; ARC Volume shows the number and the bar over whatever is on
   screen, as long as the TV passes the new level on to Android. It is off by default.
+- Lets you set the place, size, colors and shape of the number and the bar, and how long they
+  stay on screen, in [Appearance](#settings).
 - Has a [debug log](#debug-log) screen to find out why the number is wrong on your TV.
 - Has no ads, no accounts, no internet access and no tracking. It is free and open source.
 
@@ -58,27 +59,30 @@ Some TVs, TCL among them, do not let apps start by themselves after a restart. C
 
 Open **ARC Volume** from the app list.
 
-- **Position and size:** select **Position** and move the box with the arrows (hold an arrow to
-  move faster), then press OK. Use Left/Right on **Scale** to make it bigger or smaller.
-  **Reset to default** puts it back under the TCL panel. While you are here, you can press the
-  volume buttons to compare with the TV's own panel.
+- **Appearance:** changes the place, size, colors, shape and other details of the number and
+  of the volume bar, and how long they stay on screen. To move one, select its **Position**,
+  move it with the arrows (hold an arrow to move faster) and press OK. You can press the volume
+  buttons here to compare with the TV's own panel.
+
+    The volume bar is off by default. Turn on **Show volume bar** if your TV shows no volume
+    panel of its own, or if you change the volume from the receiver or from another device on
+    HDMI and the TV does not react. With the bar on, you can also set the volume level at which
+    it is full. The top volume of some soundbars and receivers is not 100 but another number,
+    such as 30 or 50. **Automatic maximum** takes it from the TV; if the bar still fills too
+    early or never fills, turn it off and set **Maximum level** to the highest number your
+    soundbar shows.
+
+    <img src="docs/bar-styles.png" alt="Volume bar styles: solid, segmented with the green to red gradient, outline, rounded segments, no track, and two horizontal bars" width="564">
+
 - **Volume tracking:** choose how the number follows the volume. **Automatic step** learns the
   soundbar's step and shows the new number right away. **Manual step** uses the step you set,
   including an experimental 0.5 step for receivers that move by half a level. **Reported volume**
   shows only the levels the receiver reports, without predicting the next one. See
   [How it works](#how-it-works) for details.
 
-  This screen also has a tool that measures your soundbar's step: select **Measure step now** and
-  follow the instructions on screen.
-- **Volume bar:** off by default. Turn it on if your TV shows no volume panel of its own, or if
-  you change the volume from the receiver or from another device on HDMI and the TV does not
-  react. **Show volume bar** adds a vertical bar above the number that fills from the bottom
-  as the volume goes up and is empty while the sound is muted. The bar
-  sits above the number, in the place of the TCL panel, and follows the number when you move it
-  with **Position and size**. Soundbars count volume differently (for example up to 30, 50 or
-  100), so the bar is full at the highest level the TV reports unless you turn
-  **Automatic maximum** off and set **Maximum level** to the highest number your soundbar
-  shows.
+    This screen also has a tool that measures your soundbar's step: select **Measure step now** and
+    follow the instructions on screen.
+
 - **Permissions and auto-start:** shows whether ARC Volume may display over other apps and
   whether it started by itself after the last TV restart.
 - **About:** shows the app description, source code and an optional link and QR code to support development.
@@ -114,9 +118,9 @@ after restarts.
 2. Open **Settings > System > Developer options > Wireless debugging**, turn it on and choose
    **Pair device with pairing code**.
 3. On the computer, run the three commands below with the values shown on the TV:
-   - the pairing window shows the IP address with the **pairing port** and the **pairing code**;
-   - the **Wireless debugging** screen itself shows the IP address with the **connect port**.
-     The two ports are different.
+    - the pairing window shows the IP address with the **pairing port** and the **pairing code**;
+    - the **Wireless debugging** screen itself shows the IP address with the **connect port**.
+      The two ports are different.
 
     ```sh
     adb pair <tv-ip>:<pairing-port> <code>
@@ -124,8 +128,8 @@ after restarts.
     adb shell cmd appops set io.github.domanell.arcvolume AUTO_START allow
     ```
 
-   For example, if the TV shows `192.168.0.14:37045` with code `482913` in the pairing window
-   and `192.168.0.14:40103` on the Wireless debugging screen:
+    For example, if the TV shows `192.168.0.14:37045` with code `482913` in the pairing window
+    and `192.168.0.14:40103` on the Wireless debugging screen:
 
     ```sh
     adb pair 192.168.0.14:37045 482913
@@ -155,13 +159,13 @@ tracking**.
   ARC Volume shows it instead of the prediction.
 - **Manual step:** works like Automatic step, but uses the step you set in **Step per press**
   instead of learning it. There are two kinds of step:
-  - **1 or more:** the number of levels a soundbar or receiver moves per press. ARC Volume
-    predicts the new level with it, and the real level replaces the prediction when it arrives.
-    Use it when the automatic step is wrong or when you already know the step.
-  - **0.5, experimental:** for receivers that move the volume by half a level per press. The
-    receiver reports only whole numbers, so ARC Volume estimates the halves: each press on the TV
-    remote moves the number by 0.5. With the receiver's own remote the number moves in whole
-    steps. Needs a TV that marks remote presses (supported on TCL).
+    - **1 or more:** the number of levels a soundbar or receiver moves per press. ARC Volume
+      predicts the new level with it, and the real level replaces the prediction when it arrives.
+      Use it when the automatic step is wrong or when you already know the step.
+    - **0.5, experimental:** for receivers that move the volume by half a level per press. The
+      receiver reports only whole numbers, so ARC Volume estimates the halves: each press on the TV
+      remote moves the number by 0.5. With the receiver's own remote the number moves in whole
+      steps. Needs a TV that marks remote presses (supported on TCL).
 - **Reported volume:** shows only the last level the audio device reported, without using a step
   to predict the next value, so updates may be delayed. Use it if the predicted number jumps back
   and forth, for example when the receiver speeds up the volume during rapid presses. During rapid
@@ -181,10 +185,11 @@ tracking**.
 - **The number is wrong for a moment, then corrects itself:** this is normal for the first couple
   of single presses, while ARC Volume learns how far your soundbar moves per press. If it keeps
   happening, run **Volume tracking > Measure step now**.
-- **The box is in the wrong place on your TV:** move it in **Position and size**.
+- **The number or the bar is in the wrong place on your TV:** move it with **Position** in
+  **Appearance**.
 - **The volume bar never fills, or fills too early:** the soundbar's top level differs from the
-  TV's. Turn off **Volume bar > Automatic maximum** and set **Maximum level** to the highest
-  number your soundbar shows.
+  TV's. In **Appearance**, turn off **Automatic maximum** and set **Maximum level** to the
+  highest number your soundbar shows.
 - **The number lags when you press quickly many times:** the soundbar itself reports its level
   late during fast presses; the number always ends on the right level.
 - **Nothing shows at volume 0 or at the maximum:** the level does not change there, so the TV
@@ -217,9 +222,9 @@ without guessing. Use Left/Right on **Page** to switch pages:
     adb shell pm grant io.github.domanell.arcvolume android.permission.READ_LOGS
     ```
 
-  The first time you open the page, Android asks whether ARC Volume may access all device logs;
-  **Allow one-time access** is enough. To take the permission back, run the same command with
-  `pm revoke`.
+    The first time you open the page, Android asks whether ARC Volume may access all device logs;
+    **Allow one-time access** is enough. To take the permission back, run the same command with
+    `pm revoke`.
 
 Nothing is recorded or read while the Debug log screen is closed. The events stay in memory only
 while the screen is open and are never saved or sent anywhere. To report a problem, take a photo
@@ -252,6 +257,12 @@ SHA-256 7c:67:13:97:79:fe:57:1c:9c:1e:9b:90:7a:3d:05:32:6c:69:5d:81:42:34:80:67:
 
 Logs: `adb logcat -s ArcVolume`. To log every volume event too, run
 `adb shell setprop log.tag.ArcVolume DEBUG` first.
+
+## Support the developer
+
+If you find ARC Volume useful, you can [support its development on Ko-fi](https://ko-fi.com/domanell).
+
+[<img src="https://storage.ko-fi.com/cdn/kofi2.png" width="220" alt="Support me on Ko-fi">](https://ko-fi.com/domanell)
 
 ## License
 
