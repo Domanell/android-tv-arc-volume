@@ -85,7 +85,11 @@ final class VolumeBadgeView extends View {
 
     /** {@code fill} is the share of the bar to fill, 0 to 1; a muted badge shows an empty bar. */
     void setState(int volume, boolean muted, float fill) {
-        this.label = String.valueOf(volume);
+        setState(String.valueOf(volume), muted, fill);
+    }
+
+    void setState(String label, boolean muted, float fill) {
+        this.label = label;
         this.muted = muted;
         this.fill = fill;
         invalidate();
