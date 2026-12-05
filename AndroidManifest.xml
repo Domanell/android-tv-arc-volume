@@ -33,12 +33,7 @@
         </activity>
 
         <activity
-            android:name=".PositionActivity"
-            android:exported="false"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
-
-        <activity
-            android:name=".BarActivity"
+            android:name=".AppearanceActivity"
             android:exported="false"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
 

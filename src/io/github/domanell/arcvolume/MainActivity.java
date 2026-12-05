@@ -30,8 +30,7 @@ public class MainActivity extends Activity {
     private TextView statusChip;
     private TextView statusDetail;
     private Ui.Row allowRow;
-    private Ui.Row positionRow;
-    private Ui.Row barRow;
+    private Ui.Row appearanceRow;
     private Ui.Row trackingRow;
     private Ui.Row permissionsRow;
     /** The overlay permission was offered once since this screen was created. */
@@ -64,15 +63,12 @@ public class MainActivity extends Activity {
         allowRow.setSummary("In the list of apps, find ARC Volume and turn it on, then press Back");
         Ui.add(column, allowRow.view, Ui.SECTION);
 
-        positionRow = Ui.row(this, "Position and size",
-                v -> startActivity(new Intent(this, PositionActivity.class)));
-        Ui.add(column, positionRow.view, Ui.SECTION);
+        appearanceRow = Ui.row(this, "Appearance",
+                v -> startActivity(new Intent(this, AppearanceActivity.class)));
+        Ui.add(column, appearanceRow.view, Ui.SECTION);
         trackingRow = Ui.row(this, "Volume tracking",
                 v -> startActivity(new Intent(this, VolumeTrackingActivity.class)));
         Ui.add(column, trackingRow.view, Ui.GAP);
-        barRow = Ui.row(this, "Volume bar",
-                v -> startActivity(new Intent(this, BarActivity.class)));
-        Ui.add(column, barRow.view, Ui.GAP);
         permissionsRow = Ui.row(this, "Permissions and auto-start",
                 v -> startActivity(new Intent(this, PermissionsActivity.class)));
         Ui.add(column, permissionsRow.view, Ui.GAP);
@@ -85,7 +81,7 @@ public class MainActivity extends Activity {
         aboutRow.setSummary("Version " + versionName());
         Ui.add(column, aboutRow.view, Ui.GAP);
 
-        (Settings.canDrawOverlays(this) ? positionRow : allowRow).view.requestFocus();
+        (Settings.canDrawOverlays(this) ? appearanceRow : allowRow).view.requestFocus();
     }
 
     /**
@@ -143,14 +139,12 @@ public class MainActivity extends Activity {
             statusDetail.setText(detail);
         }
         if (showRow(allowRow, !overlay)) {
-            positionRow.view.requestFocus();
+            appearanceRow.view.requestFocus();
         }
 
-        positionRow.setSummary((AppSettings.defaultPosition(this)
-                ? "Default position" : "Custom position") + ", " + AppSettings.scale(this) + "%");
-        barRow.setSummary(!AppSettings.bar(this) ? "Off"
-                : AppSettings.barMax(this) == AppSettings.BAR_MAX_AUTO
-                        ? "On, automatic maximum" : "On, full at " + AppSettings.barMax(this));
+        appearanceRow.setSummary((AppSettings.defaultPosition(this)
+                ? "Default position" : "Custom position")
+                + (AppSettings.bar(this) ? ", volume bar on" : ", volume bar off"));
         int step = AppSettings.step(this);
         String stepSummary;
         if (AppSettings.reportedVolumeMode(this)) {

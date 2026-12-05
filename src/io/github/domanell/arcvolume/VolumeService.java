@@ -21,6 +21,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 
 /**
@@ -40,11 +41,10 @@ public class VolumeService extends Service {
     private static final long SETTLE_MS = 400;
 
     /*
-     * The TCL panel hides 3000 ms after the last key press; soundbar reports do not extend it.
-     * Without a recent key press (mute, soundbar remote) the event itself already lags the
-     * key by about REPORT_LATENCY_MS.
+     * The badge hides the saved delay after the last key press (by default the 3000 ms of the
+     * TCL panel); soundbar reports do not extend it. Without a recent key press (mute, soundbar
+     * remote) the event itself already lags the key by about REPORT_LATENCY_MS.
      */
-    private static final long PANEL_TIMEOUT_MS = 3000;
     private static final long REPORT_LATENCY_MS = 300;
     private static final long FADE_IN_MS = 100;
     private static final long FADE_OUT_MS = 150;
@@ -66,8 +66,8 @@ public class VolumeService extends Service {
     private static final String EXTRA_FLAGS = "android.media.EXTRA_VOLUME_FLAGS";
 
     /*
-     * Pauses set by the app screens, which run in this process on the main thread: the position
-     * editor shows its own sample badge, and the step measurement must not race the learner.
+     * Pauses set by the app screens, which run in this process on the main thread: the appearance
+     * screen shows its own sample badge, and the step measurement must not race the learner.
      */
     private static boolean overlayPaused;
     private static boolean learningPaused;
@@ -88,8 +88,12 @@ public class VolumeService extends Service {
     private AudioManager audio;
     private WindowManager windows;
     private VolumeBadgeView badge;
-    private WindowManager.LayoutParams layoutParams;
+    private VolumeBarView bar;
+    private WindowManager.LayoutParams badgeParams;
+    private WindowManager.LayoutParams barParams;
+    /** The number window is on screen; the overlay counts as shown while it is. */
     private boolean overlayAdded;
+    private boolean barAdded;
     private VolumePredictor predictor;
     /** Set while the half-step mode is on; it then replaces the predictor. */
     private HalfStepTracker halfTracker;
@@ -270,11 +274,12 @@ public class VolumeService extends Service {
         } else if (halfTracker != null) {
             levelHalves = halfTracker.shown();
         }
+        long hideDelay = AppSettings.hideMs(this);
         if (keyPress) {
             lastKeyPressAt = now;
-            hideAt = now + PANEL_TIMEOUT_MS;
-        } else if (now - lastKeyPressAt >= PANEL_TIMEOUT_MS) {
-            hideAt = now + PANEL_TIMEOUT_MS - REPORT_LATENCY_MS;
+            hideAt = now + hideDelay;
+        } else if (now - lastKeyPressAt >= hideDelay) {
+            hideAt = now + hideDelay - REPORT_LATENCY_MS;
         }
         if (learningPaused) {
             burstPaused = true;
@@ -338,7 +343,7 @@ public class VolumeService extends Service {
         restoreOverlay();
     }
 
-    /** The badge is down if the position editor paused it meanwhile; bring it back in time. */
+    /** The badge is down if the appearance screen paused it meanwhile; bring it back in time. */
     private void restoreOverlay() {
         if (!overlayAdded && hideAt > SystemClock.uptimeMillis()) {
             showOverlay();
@@ -370,14 +375,12 @@ public class VolumeService extends Service {
             applyHalfMode();
         } else if (AppSettings.KEY_STEP_HALF.equals(key)) {
             applyHalfMode();
-        } else if (AppSettings.KEY_RIGHT_DP.equals(key) || AppSettings.KEY_TOP_DP.equals(key)
-                || AppSettings.KEY_SCALE.equals(key)) {
-            applyPlacement();
         } else if (AppSettings.KEY_BAR.equals(key)) {
-            applyPlacement();
-            renderHalves(shownHalves, shownMuted);
+            removeOverlay();
         } else if (AppSettings.KEY_BAR_MAX.equals(key)) {
             renderHalves(shownHalves, shownMuted);
+        } else if (key != null && (key.startsWith("badge_") || key.startsWith("volume_bar_"))) {
+            applyPlacement();
         }
     }
 
@@ -414,7 +417,8 @@ public class VolumeService extends Service {
     private void renderHalves(int halves, boolean muted) {
         shownHalves = halves;
         shownMuted = muted;
-        badge.setState(label(halves), muted, barFill(halves / 2f));
+        badge.setState(label(halves), muted);
+        bar.setState(barFill(halves / 2f), muted);
     }
 
     /**
@@ -435,8 +439,14 @@ public class VolumeService extends Service {
 
     private void createOverlayView() {
         badge = new VolumeBadgeView(this);
+        bar = new VolumeBarView(this);
+        badgeParams = overlayParams("ArcVolumeOverlay");
+        barParams = overlayParams("ArcVolumeBar");
+        applyPlacement();
+    }
 
-        layoutParams = new WindowManager.LayoutParams(
+    private static WindowManager.LayoutParams overlayParams(String title) {
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -444,25 +454,37 @@ public class VolumeService extends Service {
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        layoutParams.gravity = Gravity.TOP | Gravity.LEFT;
-        layoutParams.setTitle("ArcVolumeOverlay");
-        applyPlacement();
+        params.gravity = Gravity.TOP | Gravity.LEFT;
+        params.alpha = VolumeBadgeView.OVERLAY_ALPHA;
+        params.setTitle(title);
+        return params;
     }
 
-    /** Moves, scales and sizes the badge to the saved settings, keeping it fully on screen. */
+    /**
+     * Applies the saved place, size and look of the number box and the bar, each kept fully on
+     * screen.
+     */
     private void applyPlacement() {
-        int scale = AppSettings.scale(this);
-        boolean bar = AppSettings.bar(this);
         Rect screen = windows.getMaximumWindowMetrics().getBounds();
-        Rect frame = VolumeBadgeView.frame(screen.width(), screen.height(),
-                getResources().getDisplayMetrics().density,
-                AppSettings.rightDp(this), AppSettings.topDp(this), scale, bar);
-        badge.setScale(scale);
-        badge.setBar(bar);
-        layoutParams.x = frame.left;
-        layoutParams.y = frame.top;
+        float density = getResources().getDisplayMetrics().density;
+        Rect frame = VolumeBadgeView.frame(screen.width(), screen.height(), density,
+                AppSettings.rightDp(this), AppSettings.topDp(this),
+                AppSettings.widthDp(this), AppSettings.heightDp(this));
+        badge.applySaved();
+        badgeParams.x = frame.left;
+        badgeParams.y = frame.top;
         if (overlayAdded) {
-            windows.updateViewLayout(badge, layoutParams);
+            windows.updateViewLayout(badge, badgeParams);
+        }
+
+        Rect barFrame = VolumeBadgeView.frame(screen.width(), screen.height(), density,
+                AppSettings.barRightDp(this), AppSettings.barTopDp(this),
+                AppSettings.barWidthDp(this), AppSettings.barHeightDp(this));
+        bar.applySaved();
+        barParams.x = barFrame.left;
+        barParams.y = barFrame.top;
+        if (barAdded) {
+            windows.updateViewLayout(bar, barParams);
         }
     }
 
@@ -472,28 +494,49 @@ public class VolumeService extends Service {
         }
         handler.removeCallbacks(hideRunnable);
         if (!overlayAdded) {
-            badge.setAlpha(0f);
-            try {
-                windows.addView(badge, layoutParams);
-                overlayAdded = true;
-            } catch (RuntimeException e) {
-                Log.e(TAG, "cannot add overlay (SYSTEM_ALERT_WINDOW not allowed?)", e);
-                if (DebugLog.recording()) {
-                    DebugLog.add("BADGE add failed: " + e);
-                }
+            if (!addWindow(badge, badgeParams)) {
                 return;
             }
+            overlayAdded = true;
+            if (AppSettings.bar(this)) {
+                barAdded = addWindow(bar, barParams);
+            }
         }
-        badge.animate().cancel();
-        badge.animate().alpha(1f).setDuration(FADE_IN_MS).start();
+        fadeIn(badge);
+        if (barAdded) {
+            fadeIn(bar);
+        }
         handler.postAtTime(hideRunnable, hideAt);
+    }
+
+    private boolean addWindow(View view, WindowManager.LayoutParams params) {
+        view.setAlpha(0f);
+        try {
+            windows.addView(view, params);
+            return true;
+        } catch (RuntimeException e) {
+            Log.e(TAG, "cannot add overlay (SYSTEM_ALERT_WINDOW not allowed?)", e);
+            if (DebugLog.recording()) {
+                DebugLog.add("BADGE add failed: " + e);
+            }
+            return false;
+        }
+    }
+
+    private static void fadeIn(View view) {
+        view.animate().cancel();
+        view.animate().alpha(1f).setDuration(FADE_IN_MS).start();
     }
 
     private void hideOverlay() {
         if (!overlayAdded) {
             return;
         }
-        // A cancelled animation skips its end action, so a new show keeps the view attached.
+        // A cancelled animation skips its end action, so a new show keeps the views attached.
+        if (barAdded) {
+            bar.animate().cancel();
+            bar.animate().alpha(0f).setDuration(FADE_OUT_MS).start();
+        }
         badge.animate().cancel();
         badge.animate().alpha(0f).setDuration(FADE_OUT_MS)
                 .withEndAction(this::removeOverlay).start();
@@ -504,6 +547,11 @@ public class VolumeService extends Service {
             badge.animate().cancel();
             windows.removeView(badge);
             overlayAdded = false;
+        }
+        if (barAdded) {
+            bar.animate().cancel();
+            windows.removeView(bar);
+            barAdded = false;
         }
     }
 
