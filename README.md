@@ -7,6 +7,8 @@ have to guess how loud it is.
 ARC Volume fixes that. Every time you change the volume, it shows the soundbar's current level
 as a number right under the TV's own volume panel, and hides it together with the panel.
 
+**[Download the latest release](https://github.com/Domanell/android-tv-arc-volume/releases/latest)** (Android TV and Google TV, Android 11 or newer)
+
 |                                   Without ARC Volume                                    |                                           With ARC Volume                                           |                                             With the optional volume bar                                             |
 | :-------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------: |
 | <img src="docs/before.png" alt="TCL volume panel with only + and - arrows" width="200"> | <img src="docs/after.png" alt="TCL volume panel with the ARC Volume level 30 under it" width="200"> | <img src="docs/bar.png" alt="ARC Volume bar and the level 28, for a TV that hides its own volume panel" width="200"> |
