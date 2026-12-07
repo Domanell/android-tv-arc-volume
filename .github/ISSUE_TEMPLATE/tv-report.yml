@@ -1,0 +1,35 @@
+name: TV report
+description: Report a problem, or tell us that ARC Volume works on your TV
+body:
+  - type: input
+    id: tv
+    attributes:
+      label: TV model and Android version
+      placeholder: "TCL 55C7K, Android 14"
+    validations:
+      required: true
+  - type: input
+    id: audio
+    attributes:
+      label: Soundbar or receiver
+      placeholder: "Sony HT-S350"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ARC Volume version
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: Say what you pressed, which remote you used, and what number you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Debug log photos
+      description: For a problem, open ARC Volume > Debug log, press the volume buttons a few times, and drag photos of the Events and State pages here.
