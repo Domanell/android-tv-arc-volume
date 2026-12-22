@@ -9,6 +9,10 @@ as a number right under the TV's own volume panel, and hides it together with th
 
 **[Download the latest release](https://github.com/Domanell/android-tv-arc-volume/releases/latest)** (Android TV and Google TV, Android 11 or newer)
 
+You can also visit the [ARC Volume website](https://domanell.github.io/android-tv-arc-volume/) to see
+how the app works and try its volume display and appearance options in your browser. You can download
+the app there too, or ask a question without a GitHub account.
+
 |                                   Without ARC Volume                                    |                                           With ARC Volume                                           |                                             With the optional volume bar                                             |
 | :-------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------: |
 | <img src="docs/before.png" alt="TCL volume panel with only + and - arrows" width="200"> | <img src="docs/after.png" alt="TCL volume panel with the ARC Volume level 30 under it" width="200"> | <img src="docs/bar.png" alt="ARC Volume bar and the level 28, for a TV that hides its own volume panel" width="200"> |
