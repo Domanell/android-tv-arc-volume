@@ -2,6 +2,7 @@ package io.github.domanell.arcvolume;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
 import android.provider.Settings;
 
 /**
@@ -25,6 +26,11 @@ final class AppSettings {
     /** Retain the beta preference key so an update preserves the selected mode. */
     static final String KEY_REPORTED_VOLUME_MODE = "reported_only";
 
+    /** True when the number is converted to the receiver's own scale (see ReceiverScale). */
+    static final String KEY_RECEIVER_SCALE = "receiver_scale";
+    /** The highest number the receiver shows on its display. */
+    static final String KEY_RECEIVER_MAX = "receiver_max";
+
     /** Number box right edge, in dp from the right screen edge. */
     static final String KEY_RIGHT_DP = "badge_right_dp";
     /** Number box top edge, in dp below the vertical screen center (negative is above). */
@@ -44,7 +50,7 @@ final class AppSettings {
 
     /** True when the vertical volume bar is shown along with the number. */
     static final String KEY_BAR = "volume_bar";
-    /** Volume level at which the bar is full, or {@link #BAR_MAX_AUTO} for the stream maximum. */
+    /** Shown number at which the bar is full, or {@link #BAR_MAX_AUTO} for the highest one. */
     static final String KEY_BAR_MAX = "volume_bar_max";
     /** Bar right edge, in dp from the right screen edge. */
     static final String KEY_BAR_RIGHT_DP = "volume_bar_right_dp";
@@ -85,6 +91,9 @@ final class AppSettings {
     private static final int MIN_SCALE = 75;
     private static final int MAX_SCALE = 150;
     static final int BAR_MAX_AUTO = 0;
+    static final int DEFAULT_RECEIVER_MAX = 100;
+    static final int MIN_RECEIVER_MAX = 10;
+    static final int MAX_RECEIVER_MAX = 100;
 
     static final int MIN_WIDTH_DP = 28;
     static final int MAX_WIDTH_DP = 160;
@@ -142,6 +151,32 @@ final class AppSettings {
 
     static boolean reportedVolumeMode(Context context) {
         return prefs(context).getBoolean(KEY_REPORTED_VOLUME_MODE, false);
+    }
+
+    /** Whether the half-step mode estimates the number; the receiver scale is then off. */
+    static boolean halfStepActive(Context context) {
+        return halfStep(context) && !reportedVolumeMode(context);
+    }
+
+    static boolean receiverScaleOn(Context context) {
+        return prefs(context).getBoolean(KEY_RECEIVER_SCALE, false);
+    }
+
+    /** Whether the receiver scale is in effect: the half-step mode does not use it. */
+    static boolean receiverScaleActive(Context context) {
+        return receiverScaleOn(context) && !halfStepActive(context);
+    }
+
+    static int receiverMax(Context context) {
+        return clamp(prefs(context).getInt(KEY_RECEIVER_MAX, DEFAULT_RECEIVER_MAX),
+                MIN_RECEIVER_MAX, MAX_RECEIVER_MAX);
+    }
+
+    /** The scale in effect for the numbers on screen. */
+    static ReceiverScale receiverScale(Context context, AudioManager audio) {
+        return new ReceiverScale(audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
+                audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
+                receiverScaleActive(context) ? receiverMax(context) : ReceiverScale.OFF);
     }
 
     static int rightDp(Context context) {

@@ -155,6 +155,9 @@ public class MainActivity extends Activity {
                     : String.valueOf(step);
             stepSummary = (AppSettings.stepManual(this) ? "Manual" : "Automatic") + ", " + value;
         }
+        if (AppSettings.receiverScaleActive(this)) {
+            stepSummary += ", receiver maximum " + AppSettings.receiverMax(this);
+        }
         trackingRow.setSummary(stepSummary);
         permissionsRow.setSummary(!overlay ? "Display over other apps is not allowed"
                 : AppSettings.autoStartVerified(this)

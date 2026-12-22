@@ -32,6 +32,8 @@ public class CalibrationActivity extends Activity {
     private final VolumeReceiver receiver = new VolumeReceiver(this);
 
     private AudioManager audio;
+    /** The step is measured in the numbers shown on screen. */
+    private ReceiverScale scale;
     private StepCalibration calibration;
     private TextView progress;
     private TextView detail;
@@ -59,6 +61,7 @@ public class CalibrationActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         audio = getSystemService(AudioManager.class);
+        scale = AppSettings.receiverScale(this, audio);
 
         LinearLayout column = Ui.screen(this);
         Ui.add(column, Ui.title(this, "Measure step"), 0);
@@ -132,17 +135,19 @@ public class CalibrationActivity extends Activity {
         if (calibration.result() != VolumePredictor.UNKNOWN || calibration.failed()) {
             return;
         }
-        calibration.onSettled(audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        calibration.onSettled(level());
         update();
     }
 
     private void restart() {
         handler.removeCallbacks(settleRunnable);
-        int min = audio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
-        int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-        calibration = new StepCalibration(audio.getStreamVolume(AudioManager.STREAM_MUSIC), max, max - min);
+        calibration = new StepCalibration(level(), scale.max(), scale.max() - scale.min());
         update();
         cancelRow.view.requestFocus();
+    }
+
+    private int level() {
+        return scale.level(audio.getStreamVolume(AudioManager.STREAM_MUSIC));
     }
 
     private void update() {
