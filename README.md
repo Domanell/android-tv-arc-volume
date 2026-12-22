@@ -85,6 +85,11 @@ Open **ARC Volume** from the app list.
     This screen also has a tool that measures your soundbar's step: select **Measure step now** and
     follow the instructions on screen.
 
+    Some receivers have a top volume other than 100, such as 74, and ARC Volume may then show a
+    different number than the receiver's display. To make the numbers match, turn on
+    **Receiver scale** and set **Receiver maximum** to the highest number the receiver can show.
+    If the numbers match without it, leave it off.
+
 - **Permissions and auto-start:** shows whether ARC Volume may display over other apps and
   whether it started by itself after the last TV restart.
 - **About:** shows the app description, source code and an optional link and QR code to support development.
@@ -187,6 +192,10 @@ tracking**.
 - **The number is wrong for a moment, then corrects itself:** this is normal for the first couple
   of single presses, while ARC Volume learns how far your soundbar moves per press. If it keeps
   happening, run **Volume tracking > Measure step now**.
+- **The number differs from the one on the receiver's display:** this can happen when the
+  receiver's top volume is not 100 but another number, such as 74. In that case, turn on
+  **Receiver scale** in **Volume tracking** and set **Receiver maximum** to the highest number the
+  receiver can show.
 - **The number or the bar is in the wrong place on your TV:** move it with **Position** in
   **Appearance**.
 - **The volume bar never fills, or fills too early:** the soundbar's top level differs from the
@@ -207,10 +216,10 @@ without guessing. Use Left/Right on **Page** to switch pages:
 
 - **Events:** every volume change the TV reports, newest first. `VOL 20>21` is the volume index
   before and after the change; `shown` is the number ARC Volume displays (with the 0.5 step it can
-  be 20.5); `key=Y` marks a change that looks like a remote press; `FLAGS=4097` is the TV moving
-  its own value, `FLAGS=256` is the soundbar's report arriving. `SETTLED` and `LEARNED` show when
-  the step is confirmed or learned. Press Volume up a few times with the TV remote, then with the
-  soundbar remote, and read the lines.
+  be 20.5, with the receiver scale it is the converted number); `key=Y` marks a change that looks
+  like a remote press; `FLAGS=4097` is the TV moving its own value, `FLAGS=256` is the soundbar's
+  report arriving. `SETTLED` and `LEARNED` show when the step is confirmed or learned. Press
+  Volume up a few times with the TV remote, then with the soundbar remote, and read the lines.
 - **State:** app version, TV model and Android build, whether the service is running and how it
   was started last, the overlay permission, the auto-start check, the audio outputs, and the main
   HDMI-CEC settings.

@@ -139,6 +139,10 @@ public class DebugActivity extends Activity {
                     + (step == VolumePredictor.UNKNOWN && !AppSettings.halfStep(this)
                             ? " (not found yet)" : "");
         }
+        ReceiverScale scale = AppSettings.receiverScale(this, audio);
+        if (scale.on()) {
+            mode += ", receiver scale " + scale.min() + ".." + scale.max();
+        }
         return "index " + audio.getStreamVolume(AudioManager.STREAM_MUSIC) + " ("
                 + audio.getStreamMinVolume(AudioManager.STREAM_MUSIC) + ".."
                 + audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) + "), muted "

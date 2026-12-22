@@ -8,8 +8,8 @@ import android.os.Bundle;
 import android.widget.LinearLayout;
 
 /**
- * Volume tracking mode and step settings. Changes are saved at once, and the screen follows
- * a step the service detects while it is open.
+ * Volume tracking mode, step and receiver scale settings. Changes are saved at once, and the
+ * screen follows a step the service detects while it is open.
  */
 public class VolumeTrackingActivity extends Activity {
     private static final int REQUEST_CALIBRATION = 1;
@@ -18,17 +18,21 @@ public class VolumeTrackingActivity extends Activity {
     private final SharedPreferences.OnSharedPreferenceChangeListener stepListener =
             (prefs, key) -> update();
 
-    private int maxStep;
+    /** A held key changes the receiver maximum faster after this many repeats. */
+    private static final int FAST_AFTER_REPEATS = 5;
+    private static final int FAST_STEP = 5;
+
+    private AudioManager audio;
     private Ui.Row modeRow;
     private Ui.Row stepRow;
     private Ui.Row calibrateRow;
+    private Ui.Row scaleRow;
+    private Ui.Row receiverMaxRow;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AudioManager audio = getSystemService(AudioManager.class);
-        maxStep = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                - audio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
+        audio = getSystemService(AudioManager.class);
 
         LinearLayout column = Ui.screen(this);
         Ui.add(column, Ui.title(this, "Volume tracking"), 0);
@@ -44,6 +48,10 @@ public class VolumeTrackingActivity extends Activity {
         calibrateRow.setSummary("Instead of waiting: press Volume up "
                 + StepCalibration.MATCHES_NEEDED + " times with short pauses.");
         Ui.add(column, calibrateRow.view, Ui.GAP);
+        scaleRow = Ui.switchRow(this, "Receiver scale", v -> toggleScale());
+        Ui.add(column, scaleRow.view, Ui.SECTION);
+        receiverMaxRow = Ui.stepperRow(this, "Receiver maximum", this::changeReceiverMax);
+        Ui.add(column, receiverMaxRow.view, Ui.GAP);
 
         update();
         modeRow.view.requestFocus();
@@ -97,6 +105,7 @@ public class VolumeTrackingActivity extends Activity {
      * it exists only in the manual mode.
      */
     private void changeStep(int direction) {
+        int maxStep = maxStep();
         SharedPreferences.Editor editor = AppSettings.prefs(this).edit();
         if (AppSettings.halfStep(this)) {
             if (direction > 0) {
@@ -111,6 +120,41 @@ public class VolumeTrackingActivity extends Activity {
         editor.apply();
     }
 
+    private int maxStep() {
+        ReceiverScale scale = AppSettings.receiverScale(this, audio);
+        return scale.max() - scale.min();
+    }
+
+    private void toggleScale() {
+        saveScale(!AppSettings.receiverScaleOn(this), AppSettings.receiverMax(this));
+    }
+
+    private void changeReceiverMax(int direction, int repeats) {
+        int amount = repeats >= FAST_AFTER_REPEATS ? FAST_STEP : 1;
+        int max = AppSettings.receiverMax(this);
+        int next = VolumeBadgeView.clamp(max + direction * amount,
+                AppSettings.MIN_RECEIVER_MAX, AppSettings.MAX_RECEIVER_MAX);
+        if (next != max) {
+            saveScale(true, next);
+        }
+    }
+
+    /**
+     * A learned step counts levels of the scale it was learned on, so it is learned again. A
+     * manual step is kept, but not above the scale's maximum.
+     */
+    private void saveScale(boolean on, int max) {
+        SharedPreferences.Editor editor = AppSettings.prefs(this).edit()
+                .putBoolean(AppSettings.KEY_RECEIVER_SCALE, on)
+                .putInt(AppSettings.KEY_RECEIVER_MAX, max);
+        if (!AppSettings.stepManual(this)) {
+            editor.remove(AppSettings.KEY_STEP);
+        } else if (on && currentStep() > max) {
+            editor.putInt(AppSettings.KEY_STEP, max);
+        }
+        editor.apply();
+    }
+
     private int currentStep() {
         int step = AppSettings.step(this);
         return step == VolumePredictor.UNKNOWN ? VolumePredictor.DEFAULT_STEP : step;
@@ -121,6 +165,7 @@ public class VolumeTrackingActivity extends Activity {
         boolean half = AppSettings.halfStep(this);
         boolean determined = AppSettings.step(this) != VolumePredictor.UNKNOWN;
         int step = currentStep();
+        int maxStep = maxStep();
         boolean reported = AppSettings.reportedVolumeMode(this);
         int mode = reported ? 2 : manual ? 1 : 0;
         String[] names = {"Automatic step", "Manual step", "Reported volume"};
@@ -148,5 +193,20 @@ public class VolumeTrackingActivity extends Activity {
             stepRow.setSummary(determined ? "Determined"
                     : "Not found yet, using " + VolumePredictor.DEFAULT_STEP);
         }
+
+        boolean halfActive = AppSettings.halfStepActive(this);
+        boolean scaleActive = AppSettings.receiverScaleActive(this);
+        int receiverMax = AppSettings.receiverMax(this);
+        scaleRow.setEnabled(!halfActive);
+        scaleRow.toggle.setChecked(scaleActive);
+        scaleRow.setSummary(halfActive ? "Not available with the 0.5 step."
+                : "Shows the number on your receiver's own scale, for example 0 to 74. Not needed "
+                        + "if the numbers match without it.");
+        Ui.show(receiverMaxRow.view, scaleActive);
+        receiverMaxRow.setValue(Ui.stepperValue(String.valueOf(receiverMax),
+                receiverMax > AppSettings.MIN_RECEIVER_MAX,
+                receiverMax < AppSettings.MAX_RECEIVER_MAX));
+        receiverMaxRow.setSummary("Left/Right to change. Set it to the highest number the "
+                + "receiver can show, for example 74.");
     }
 }

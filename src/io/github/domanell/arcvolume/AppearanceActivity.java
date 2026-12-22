@@ -74,6 +74,7 @@ public class AppearanceActivity extends Activity {
     private final Runnable levelRunnable = this::update;
     private final LevelReceiver levelReceiver = new LevelReceiver(this);
     private AudioManager audio;
+    private ReceiverScale scale;
     private int minLevel;
     private int maxLevel;
     private int rightDp;
@@ -91,8 +92,9 @@ public class AppearanceActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         audio = getSystemService(AudioManager.class);
-        minLevel = audio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
-        maxLevel = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        scale = AppSettings.receiverScale(this, audio);
+        minLevel = scale.min();
+        maxLevel = scale.max();
         loadPlacement();
         barOn = AppSettings.bar(this);
 
@@ -438,7 +440,7 @@ public class AppearanceActivity extends Activity {
 
     private int currentMax() {
         int max = AppSettings.barMax(this);
-        return max == AppSettings.BAR_MAX_AUTO ? maxLevel
+        return scale.on() || max == AppSettings.BAR_MAX_AUTO ? maxLevel
                 : VolumeBadgeView.clamp(max, minLevel + 1, maxLevel);
     }
 
@@ -549,7 +551,7 @@ public class AppearanceActivity extends Activity {
                 rightDp, topDp, width, height);
         place(badge, frame, origin);
         badge.applySaved();
-        int level = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        int level = scale.level(audio.getStreamVolume(AudioManager.STREAM_MUSIC));
         boolean muted = audio.isStreamMute(AudioManager.STREAM_MUSIC);
         badge.setState(level, muted);
 
@@ -665,11 +667,15 @@ public class AppearanceActivity extends Activity {
         int max = currentMax();
         autoMaxRow.setEnabled(barOn);
         autoMaxRow.toggle.setChecked(auto);
+        Ui.show(autoMaxRow.view, !scale.on());
         autoMaxRow.setSummary(auto ? "On: the bar is full at " + maxLevel + ", the highest level "
                 + "the TV reports. If your soundbar tops out lower, the bar never fills."
                 : "Off: the bar is full at the level below.");
-        maxRow.setEnabled(barOn && !auto);
-        if (auto) {
+        maxRow.setEnabled(barOn && !auto && !scale.on());
+        if (scale.on()) {
+            maxRow.setValue(String.valueOf(max));
+            maxRow.setSummary("Set by Receiver scale in Volume tracking.");
+        } else if (auto) {
             maxRow.setValue(String.valueOf(max));
             maxRow.setSummary("");
         } else {

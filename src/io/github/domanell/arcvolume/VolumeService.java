@@ -94,7 +94,11 @@ public class VolumeService extends Service {
     /** The number window is on screen; the overlay counts as shown while it is. */
     private boolean overlayAdded;
     private boolean barAdded;
+    /** Converts the index to the number shown. */
+    private ReceiverScale scale;
     private VolumePredictor predictor;
+    /** Passes the index changes to the predictor in the numbers of the scale. */
+    private ScaledTracker scaledTracker;
     /** Set while the half-step mode is on; it then replaces the predictor. */
     private HalfStepTracker halfTracker;
     private final ReportedVolume reported = new ReportedVolume();
@@ -187,11 +191,7 @@ public class VolumeService extends Service {
         running = this;
         audio = getSystemService(AudioManager.class);
         windows = getSystemService(WindowManager.class);
-        int step = AppSettings.step(this);
-        predictor = new VolumePredictor(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
-                step, step != VolumePredictor.UNKNOWN, !AppSettings.stepManual(this),
-                audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
-                audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        resetTracking();
         applyHalfMode();
         createOverlayView();
         AppSettings.prefs(this).registerOnSharedPreferenceChangeListener(settingsListener);
@@ -227,6 +227,7 @@ public class VolumeService extends Service {
         }
         Log.i(TAG, "service started, volume=" + audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                 + " step=" + predictor.step() + " learning=" + predictor.learning()
+                + " receiverMax=" + (scale.on() ? scale.max() : "off")
                 + " foreground=" + foreground + " reason=" + reason
                 + " autoStartScreen=" + SystemScreens.autoStartScreen(this));
         return START_STICKY;
@@ -252,25 +253,27 @@ public class VolumeService extends Service {
         int volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
         boolean muted = audio.isStreamMute(AudioManager.STREAM_MUSIC);
         long now = SystemClock.uptimeMillis();
-        int levelHalves = 2 * volume;
+        int levelHalves = 2 * scale.level(volume);
         boolean keyPress = false;
         if (ACTION_VOLUME_CHANGED.equals(action)) {
             int eventFlags = flagsOf(intent);
             int eventValue = intent.getIntExtra(EXTRA_VALUE, ReportedVolume.UNKNOWN);
             reported.onEvent(eventFlags, eventValue);
             if (AppSettings.reportedVolumeMode(this)) {
-                levelHalves = 2 * reported.value();
+                levelHalves = reportedHalves();
                 keyPress = VolumeFlags.fromKey(eventFlags);
             } else if (halfTracker != null) {
                 levelHalves = halfTracker.onIndex(intent.getIntExtra(EXTRA_PREV_VALUE, volume),
                         volume, eventFlags);
                 keyPress = HalfStepTracker.isKeyPress(eventFlags);
             } else {
-                levelHalves = 2 * predictor.onIndex(volume);
-                keyPress = predictor.wasKeyPress();
+                // The flags describe the event's own value; the volume may have moved on since.
+                int index = scale.on() && eventValue >= 0 ? eventValue : volume;
+                levelHalves = 2 * scaledTracker.onIndex(index, eventFlags);
+                keyPress = scaledTracker.wasKeyPress();
             }
         } else if (AppSettings.reportedVolumeMode(this)) {
-            levelHalves = 2 * reported.value();
+            levelHalves = reportedHalves();
         } else if (halfTracker != null) {
             levelHalves = halfTracker.shown();
         }
@@ -324,7 +327,8 @@ public class VolumeService extends Service {
             restoreOverlay();
             return;
         }
-        if (predictor.settle(volume, learn)) {
+        int level = scale.level(volume);
+        if (scaledTracker.settle(volume, learn)) {
             AppSettings.prefs(this).edit()
                     .putInt(AppSettings.KEY_STEP, predictor.step()).apply();
             Log.i(TAG, "learned soundbar step " + predictor.step());
@@ -336,11 +340,39 @@ public class VolumeService extends Service {
             Log.d(TAG, "settled: volume=" + volume + " muted=" + muted + " learn=" + learn);
         }
         if (DebugLog.recording()) {
-            DebugLog.add("SETTLED now=" + volume + " step=" + predictor.step()
+            DebugLog.add("SETTLED now=" + volume + (scale.on() ? " shown=" + level : "")
+                    + " step=" + predictor.step()
                     + " learn=" + (learn ? "Y" : "N"));
         }
-        render(volume, muted);
+        renderHalves(2 * level, muted);
         restoreOverlay();
+    }
+
+    /** The last reported level in half-units; negative while nothing was reported. */
+    private int reportedHalves() {
+        int value = reported.value();
+        return value == ReportedVolume.UNKNOWN ? 2 * value : 2 * scale.level(value);
+    }
+
+    /** Takes the scale and the step from the settings and starts again at the current volume. */
+    private void resetTracking() {
+        scale = AppSettings.receiverScale(this, audio);
+        int index = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        int step = AppSettings.step(this);
+        predictor = new VolumePredictor(scale.level(index), step, step != VolumePredictor.UNKNOWN,
+                !AppSettings.stepManual(this), scale.min(), scale.max());
+        scaledTracker = new ScaledTracker(scale, predictor, index);
+    }
+
+    /** Applies a changed receiver scale; the badge shows a number of the old one, so it goes. */
+    private void applyScale() {
+        ReceiverScale next = AppSettings.receiverScale(this, audio);
+        if (next.on() != scale.on() || next.max() != scale.max()) {
+            handler.removeCallbacks(settleRunnable);
+            removeOverlay();
+            resetTracking();
+            Log.i(TAG, "receiver scale " + (scale.on() ? "0.." + scale.max() : "off"));
+        }
     }
 
     /** The badge is down if the appearance screen paused it meanwhile; bring it back in time. */
@@ -354,13 +386,7 @@ public class VolumeService extends Service {
         if (AppSettings.KEY_REPORTED_VOLUME_MODE.equals(key)) {
             handler.removeCallbacks(settleRunnable);
             removeOverlay();
-            if (!AppSettings.reportedVolumeMode(this)) {
-                int step = AppSettings.step(this);
-                predictor = new VolumePredictor(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
-                        step, step != VolumePredictor.UNKNOWN, !AppSettings.stepManual(this),
-                        audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
-                        audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-            }
+            resetTracking();
             applyHalfMode();
         } else if (AppSettings.KEY_STEP.equals(key) || AppSettings.KEY_STEP_MANUAL.equals(key)) {
             int step = AppSettings.step(this);
@@ -373,8 +399,13 @@ public class VolumeService extends Service {
                         + " learning=" + learning);
             }
             applyHalfMode();
+            applyScale();
         } else if (AppSettings.KEY_STEP_HALF.equals(key)) {
             applyHalfMode();
+            applyScale();
+        } else if (AppSettings.KEY_RECEIVER_SCALE.equals(key)
+                || AppSettings.KEY_RECEIVER_MAX.equals(key)) {
+            applyScale();
         } else if (AppSettings.KEY_BAR.equals(key)) {
             removeOverlay();
         } else if (AppSettings.KEY_BAR_MAX.equals(key)) {
@@ -386,7 +417,7 @@ public class VolumeService extends Service {
 
     /** Starts or stops the half-step mode to match the settings. */
     private void applyHalfMode() {
-        boolean half = AppSettings.halfStep(this) && !AppSettings.reportedVolumeMode(this);
+        boolean half = AppSettings.halfStepActive(this);
         if (half && halfTracker == null) {
             halfTracker = new HalfStepTracker(audio.getStreamVolume(AudioManager.STREAM_MUSIC),
                     audio.getStreamMinVolume(AudioManager.STREAM_MUSIC),
@@ -410,10 +441,6 @@ public class VolumeService extends Service {
         return halves % 2 == 0 ? String.valueOf(halves / 2) : (halves / 2) + ".5";
     }
 
-    private void render(int volume, boolean muted) {
-        renderHalves(2 * volume, muted);
-    }
-
     private void renderHalves(int halves, boolean muted) {
         shownHalves = halves;
         shownMuted = muted;
@@ -422,14 +449,14 @@ public class VolumeService extends Service {
     }
 
     /**
-     * Share of the bar to fill for a level: from the stream minimum up to the saved maximum, or
-     * the stream maximum while that is automatic.
+     * Share of the bar to fill for a shown number: from the lowest one up to the saved maximum,
+     * or the highest one while that is automatic or the receiver scale sets it.
      */
     private float barFill(float volume) {
-        int min = audio.getStreamMinVolume(AudioManager.STREAM_MUSIC);
+        int min = scale.min();
         int max = AppSettings.barMax(this);
-        if (max == AppSettings.BAR_MAX_AUTO) {
-            max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        if (scale.on() || max == AppSettings.BAR_MAX_AUTO) {
+            max = scale.max();
         }
         if (max <= min) {
             return 0;
