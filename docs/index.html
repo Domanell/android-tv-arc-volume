@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV not showing soundbar volume? ARC Volume for Android TV</title>
+<meta name="description" content="Android TV or Google TV shows only + and - with a soundbar over HDMI ARC or eARC? ARC Volume is a free app that shows the volume level as a number.">
+<meta name="theme-color" content="#0d0e11">
+<link rel="canonical" href="https://domanell.github.io/android-tv-arc-volume/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ARC Volume">
+<meta property="og:title" content="TV not showing soundbar volume? ARC Volume for Android TV">
+<meta property="og:description" content="Android TV or Google TV shows only + and - with a soundbar over HDMI ARC or eARC? ARC Volume is a free app that shows the volume level as a number.">
+<meta property="og:url" content="https://domanell.github.io/android-tv-arc-volume/">
+<meta property="og:image" content="https://domanell.github.io/android-tv-arc-volume/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The TV volume panel without the app, and with ARC Volume showing the soundbar volume 26 under it">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "ARC Volume",
+  "description": "Shows the volume level of a soundbar or AV receiver as a number on Android TV and Google TV when it is connected over HDMI ARC or eARC.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Android 11 or newer (Android TV, Google TV)",
+  "url": "https://domanell.github.io/android-tv-arc-volume/",
+  "image": "https://domanell.github.io/android-tv-arc-volume/og.png",
+  "downloadUrl": "https://github.com/Domanell/android-tv-arc-volume/releases/latest",
+  "sameAs": "https://github.com/Domanell/android-tv-arc-volume",
+  "license": "https://github.com/Domanell/android-tv-arc-volume/blob/main/LICENSE",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='24 24 60 60'%3E%3Crect x='24' y='24' width='60' height='60' rx='14' fill='%231e222b'/%3E%3Cpath d='M38 48h8l10-10v32L46 60h-8z' fill='%23fff'/%3E%3Cpath d='M60.5 48.64a7 7 0 0 1 0 10.72M65 43.28a14 14 0 0 1 0 21.44' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --room: #0d0e11;
+  --room-raised: #17191e;
+  --line: #2b2e35;
+  --text: #ecedef;
+  --muted: #a9aeb7;
+  --ink: #15120a;
+  --panel: rgb(10 10 12 / .82);
+  --mute: #ff6b6b;
+  --level-color: #ffd24d;
+  --level: .52;
+  --gutter: clamp(16px, 4vw, 56px);
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--room);
+  color: var(--text);
+  font: 400 1.125rem/1.6 "Archivo", system-ui, sans-serif;
+  overflow-x: hidden;
+}
+h1, h2, h3, p, ol, fieldset, legend { margin: 0; padding: 0; border: 0; min-width: 0; }
+h1, h2 { font-stretch: 116%; font-weight: 780; letter-spacing: -.025em; line-height: 1; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 4.6vw, 3.75rem); }
+h3 { font-size: 1.375rem; font-weight: 680; font-stretch: 106%; line-height: 1.25; }
+p { max-width: 62ch; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 6px; }
+.wrap { width: min(1240px, 100% - 2 * var(--gutter)); margin-inline: auto; }
+.muted { color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 18px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-stretch: 112%; text-decoration: none; white-space: nowrap; }
+.brand svg { width: 30px; height: 30px; }
+.top nav { display: flex; gap: clamp(16px, 3vw, 32px); font-size: 1rem; }
+.top nav a { text-decoration: none; padding-block: 8px; }
+.top nav a:hover { text-decoration: underline; }
+.burger { display: none; }
+
+/* The room: a lit TV, the soundbar under it and the sound on the floor */
+main { overflow-x: clip; }
+.room { position: relative; isolation: isolate; }
+.tv { position: relative; }
+.tv::before {
+  content: "";
+  position: absolute;
+  inset: 4% 2%;
+  z-index: -1;
+  background: var(--level-color);
+  opacity: .34;
+  filter: blur(90px);
+  transition: background-color .35s linear;
+}
+.screen {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(16px, 4vw, 64px);
+  align-items: center;
+  padding: clamp(20px, 3vw, 44px) clamp(20px, 4vw, 56px);
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--level-color);
+  border: clamp(5px, .8vw, 10px) solid #000;
+  border-radius: clamp(12px, 1.4vw, 18px);
+  box-shadow: 0 0 0 1px #33363d;
+  transition: background-color .35s linear;
+}
+.field {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 62%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 50%, #000 78%);
+  mask-image: linear-gradient(to right, transparent 50%, #000 78%);
+}
+.field path { fill: none; stroke: var(--ink); stroke-width: 1.6; opacity: .5; vector-effect: non-scaling-stroke; }
+.pitch { position: relative; display: grid; gap: clamp(16px, 2.2vw, 26px); justify-items: start; }
+.pitch h1 { font-size: clamp(2.1rem, 5.6vw, 5rem); line-height: .96; }
+.pitch p { font-size: clamp(1.0625rem, 1.5vw, 1.3125rem); line-height: 1.45; max-width: 34em; font-weight: 480; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 10px;
+  font-weight: 680;
+  font-size: 1.125rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform .15s var(--ease);
+}
+.button:hover { transform: translateY(-2px); }
+.button:active { transform: translateY(1px); }
+.button svg { width: 20px; height: 20px; }
+.button.dark { background: var(--ink); color: #fff; }
+.button.lit { background: var(--level-color); color: var(--ink); transition: transform .15s var(--ease), background-color .35s linear; }
+.pitch :focus-visible { outline-color: var(--ink); }
+.pitch .fine { font-size: 1rem; font-weight: 520; } .fine [data-version] { display: block; }
+
+.osd { position: relative; display: grid; gap: 6px; width: clamp(72px, 9.4vw, 116px); color: #fff; }
+.osd-panel { display: grid; justify-items: stretch; background: var(--panel); border-radius: 5px; }
+.osd button {
+  display: grid;
+  place-items: center;
+  height: clamp(56px, 5.2vw, 74px);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+}
+.osd button svg { width: 42%; aspect-ratio: 1; transition: transform .12s var(--ease); }
+.osd button:hover svg { transform: scale(1.12); }
+.osd button:active svg, .osd button.pressed svg { transform: scale(.78); }
+.osd button:focus-visible { outline-offset: -4px; }
+.osd-track { justify-self: center; width: 8px; height: clamp(64px, 7vw, 104px); border-radius: 4px; background: rgb(255 255 255 / .24); }
+.osd-number {
+  display: grid;
+  place-items: center;
+  height: clamp(60px, 7.6vw, 92px);
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: 5px;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1;
+  transition: opacity .25s linear, transform .25s var(--ease);
+}
+.osd-number > * { grid-area: 1 / 1; }
+.osd-number svg { width: 46%; stroke: var(--mute); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.without .osd-number { opacity: 0; transform: translateY(-12px); }
+.loud {
+  font-variant-numeric: tabular-nums;
+  font-weight: calc(300 + 600 * var(--level));
+  font-stretch: calc(80% + 45% * var(--level));
+  transition: font-weight .22s var(--ease), font-stretch .22s var(--ease);
+}
+
+.stage { position: relative; }
+.soundbar { display: block; position: relative; z-index: 1; width: min(860px, 88%); margin: clamp(16px, 2.4vw, 28px) auto 0; overflow: visible; }
+.soundbar .lit-edge { transition: stroke .35s linear; }
+.soundbar .lit-edge { stroke: var(--level-color); }
+.display .pixel { fill: #fff; opacity: .07; }
+.display .pixel.on { opacity: 1; }
+.display .lamp { fill: var(--level-color); opacity: .3; transition: fill .35s linear; }
+.soundbar .cone { transform-box: fill-box; transform-origin: center; }
+.floor { position: absolute; z-index: 0; left: 50%; bottom: 0; width: 100vw; height: calc(100% - 40px); transform: translateX(-50%); pointer-events: none; -webkit-mask-image: linear-gradient(transparent, #000 38%, transparent); mask-image: linear-gradient(transparent, #000 38%, transparent); }
+.floor ellipse { fill: none; stroke: var(--level-color); vector-effect: non-scaling-stroke; transition: stroke .35s linear; }
+.compare { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; padding: clamp(32px, 3.4vw, 48px) 0 clamp(72px, 9vw, 120px); text-align: center; }
+
+.compare p { padding: 2px 14px; background: var(--room); border-radius: 8px; }
+.choices { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--room-raised); border: 1px solid var(--line); border-radius: 12px; }
+.choices label { position: relative; display: grid; place-items: center; min-height: 46px; min-width: 46px; padding: 6px 16px; border-radius: 8px; font-size: 1rem; font-weight: 560; cursor: pointer; }
+.choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.choices label:hover { background: #22252c; }
+.choices label:has(:checked) { background: var(--text); color: var(--room); }
+.choices label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
+
+section { padding-block: clamp(56px, 8vw, 112px); }
+
+/* The problem and its cause */
+.why { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px clamp(32px, 6vw, 96px); align-items: center; }
+.why-text { display: grid; gap: 18px; }
+.why-text h2 { margin-bottom: 10px; }
+.trip { display: grid; gap: 18px; justify-items: center; }
+.trip svg { display: block; width: 100%; max-width: 500px; height: auto; overflow: visible; }
+.trip .cone, .trip .key, .trip .tile { transform-box: fill-box; transform-origin: center; }
+.trip .picture, .trip .load { fill: var(--level-color); transition: fill .35s linear; }
+.trip .cable { fill: none; stroke: #4b505a; stroke-width: 5; stroke-linecap: round; }
+.trip .cable-label { fill: var(--muted); font-size: 17px; }
+.trip .tile text, .trip .packet text { font-size: 24px; font-weight: 700; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.trip .tile text { fill: #fff; }
+.trip .lost { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 5; }
+.trip .tile .question { fill: var(--ink); }
+.trip .packet text { fill: var(--ink); }
+.trip p { min-height: 2.9em; max-width: 26em; line-height: 1.45; text-align: center; }
+
+/* Step demo */
+.steps-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px clamp(32px, 6vw, 96px); align-items: end; }
+.hop { width: 100%; height: auto; margin-block: clamp(24px, 4vw, 48px) 20px; overflow: visible; display: block; }
+.hop .tick { stroke: #4b505a; stroke-width: 2; }
+.hop .tick.ten { stroke: var(--muted); }
+.hop text { fill: var(--muted); font-size: 17px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.hop .arc { fill: none; stroke: var(--level-color); stroke-width: 3; stroke-linecap: round; transition: opacity .5s linear, stroke .35s linear; }
+.hop .arc.guess { stroke: #6d737e; stroke-dasharray: 2 7; }
+.hop .dot { fill: var(--level-color); transition: fill .35s linear; }
+.hop .cone { transform-box: fill-box; transform-origin: center; }
+.hop .value { fill: var(--text); font-size: 64px; font-weight: 760; font-stretch: 112%; }
+.hop-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+.hop-controls fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.hop-controls legend { float: left; }
+.hop-status { min-width: 15em; color: var(--muted); }
+
+/* Appearance demo */
+.studio { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: clamp(28px, 4vw, 64px); margin-top: clamp(28px, 4vw, 56px); align-items: center; }
+.preview { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: clamp(5px, .7vw, 9px) solid #000; border-radius: 14px; box-shadow: 0 0 0 1px #33363d; background: #1d2b3f; }
+.preview > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.overlay { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); transform: translate(calc(var(--x) * -1%), calc(var(--y) * -1%)); display: flex; flex-direction: column; gap: 5px; width: clamp(54px, 6vw, 76px); color: var(--pick, #fff); transition: left .2s var(--ease), top .2s var(--ease), transform .2s var(--ease); }
+.overlay > * { background: rgb(0 0 0 / .62); border-radius: 5px; }
+.overlay .num { display: grid; place-items: center; height: clamp(42px, 4.6vw, 56px); font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 640; font-variant-numeric: tabular-nums; }
+.bar { display: flex; flex-direction: column-reverse; gap: 3px; height: clamp(130px, 19vw, 240px); padding: 14px 0; align-items: center; }
+.bar i { flex: 1; width: 34%; background: rgb(255 255 255 / .22); transition: background-color .16s linear; }
+.bar i.on { background: var(--c); }
+.bar:not([data-style="segmented"]) { gap: 0; }
+.bar:not([data-style="segmented"]) i { width: 18%; }
+.bar:not([data-style="segmented"]) i:first-child { border-radius: 0 0 9px 9px; }
+.bar:not([data-style="segmented"]) i:last-child { border-radius: 9px 9px 0 0; }
+.bar[data-style="outline"] i:not(.on), .bar[data-style="notrack"] i:not(.on) { background: none; }
+/* Overlaps neighbours by half a pixel, so rounding leaves no seams in a solid fill */
+.bar:not([data-style="segmented"]) i.on { box-shadow: 0 0 0 .5px var(--c); }
+.bar[data-style="outline"] { position: relative; }
+.bar[data-style="outline"]::before { content: ""; position: absolute; inset: 9px 36%; border: 2px solid var(--pick); border-radius: 12px; }
+.overlay.flat { flex-direction: row; width: auto; }
+.overlay.flat .num { order: 2; width: clamp(54px, 6vw, 76px); }
+.flat .bar { flex-direction: row; width: clamp(150px, 24vw, 300px); height: auto; padding: 0 14px; }
+.flat .bar i { height: 34%; width: auto; }
+.flat .bar:not([data-style="segmented"]) i { height: 26%; width: auto; }
+.flat .bar:not([data-style="segmented"]) i:first-child { border-radius: 9px 0 0 9px; }
+.flat .bar:not([data-style="segmented"]) i:last-child { border-radius: 0 9px 9px 0; }
+.flat .bar[data-style="outline"]::before { inset: 32% 9px; }
+.tools { display: grid; gap: 24px; }
+.tools legend, .tools .label { display: block; margin-bottom: 10px; font-weight: 620; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.swatches label { position: relative; width: 46px; height: 46px; border-radius: 50%; background: var(--s); cursor: pointer; }
+.swatches input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.swatches label:has(:checked) { box-shadow: 0 0 0 4px var(--room), 0 0 0 7px var(--text); }
+.swatches label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 9px; }
+.move-row { display: flex; flex-wrap: wrap; gap: 24px 40px; }
+.pad { display: grid; grid-template-columns: repeat(3, 46px); grid-auto-rows: 46px; gap: 4px; }
+.pad button { display: grid; place-items: center; background: var(--room-raised); border: 1px solid var(--line); border-radius: 10px; }
+.pad button:hover { background: #22252c; }
+.pad button:active { background: var(--text); color: var(--room); }
+.pad svg { width: 18px; }
+.pad [data-move="0,-1"] { grid-area: 1 / 2; }
+.pad [data-move="-1,0"] { grid-area: 2 / 1; }
+.pad [data-move="1,0"] { grid-area: 2 / 3; }
+.pad [data-move="0,1"] { grid-area: 3 / 2; }
+
+.slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 46px; margin: 0; background: none; cursor: pointer; }
+.slider::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(to right, var(--level-color) calc(var(--level) * 100%), #33363d 0); }
+.slider::-moz-range-track { height: 14px; border-radius: 7px; background: #33363d; }
+.slider::-moz-range-progress { height: 14px; border-radius: 7px; background: var(--level-color); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -10px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 0 0 5px var(--room); }
+.slider::-moz-range-thumb { width: 34px; height: 34px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 0 0 5px var(--room); }
+
+/* Short facts */
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px clamp(28px, 5vw, 72px); }
+.facts svg { width: 72px; height: 72px; margin-bottom: 18px; fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.facts h3 { margin-bottom: 8px; }
+.facts p { color: var(--muted); }
+.facts .accent { stroke: var(--level-color); transition: stroke .35s linear; }
+.cross { stroke: var(--mute); stroke-dasharray: 1; animation: cross 4s var(--ease) infinite; }
+@keyframes cross { 0%, 20% { stroke-dashoffset: 1; opacity: 0; } 21% { opacity: 1; } 34%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.beam { animation: beam 2.4s linear infinite; }
+.beam:nth-of-type(2) { animation-delay: .25s; }
+.beam:nth-of-type(3) { animation-delay: .5s; }
+@keyframes beam { 0%, 100% { opacity: .15; } 30% { opacity: 1; } 65% { opacity: .15; } }
+
+/* Installation */
+.install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: start; }
+.install-head { display: grid; gap: 22px; justify-items: start; }
+.install ol { list-style: none; }
+.install li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 16px; padding-block: 20px; border-top: 1px solid var(--line); }
+.install li:last-child { border-bottom: 1px solid var(--line); }
+.install li > b { color: var(--level-color); font-size: 2.25rem; line-height: 1; font-weight: var(--w); font-stretch: var(--s); transition: color .35s linear; }
+
+/* Questions */
+.faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: start; }
+.faq > h2 { position: sticky; top: 32px; }
+.faq h3 { margin: 48px 0 12px; color: var(--level-color); transition: color .35s linear; }
+.faq h3:first-child { margin-top: 0; }
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 18px; font-weight: 600; font-size: 1.1875rem; line-height: 1.35; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 20px; height: 20px; background: linear-gradient(currentColor, currentColor) center / 20px 3px no-repeat, linear-gradient(currentColor, currentColor) center / 3px 20px no-repeat; transition: background-size .2s var(--ease); }
+details[open] summary::after { background-size: 20px 3px, 3px 0; }
+summary:hover { color: var(--level-color); }
+.answer { display: grid; gap: 12px; padding: 0 44px 24px 0; color: var(--muted); }
+.answer a { color: var(--text); }
+.answer strong { color: var(--text); font-weight: 600; }
+.answer ol { padding-left: 1.3em; display: grid; gap: 6px; }
+
+/* Contact */
+.contact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px clamp(32px, 6vw, 96px); align-items: start; }
+.contact-text { display: grid; gap: 22px; }
+.contact form { display: grid; gap: 24px; }
+.contact .entry label { display: block; margin-bottom: 10px; font-weight: 620; }
+.contact .entry small { display: block; margin-top: 8px; font-size: 1rem; color: var(--muted); }
+.contact .entry input, .contact textarea { display: block; width: 100%; min-height: 56px; padding: 14px 18px; background: var(--room-raised); border: 1px solid #6b707b; border-radius: 10px; }
+.contact textarea { min-height: 168px; resize: vertical; }
+.contact .entry :is(input, textarea):focus-visible { outline: 3px solid var(--level-color); outline-offset: 0; border-radius: 10px; }
+.contact .button { justify-self: start; }
+.contact .button[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.contact .failed { color: var(--mute); }
+.contact .failed a { color: var(--text); }
+.sent { display: grid; gap: 18px; justify-items: start; }
+.sent p { overflow-wrap: anywhere; }
+.contact [hidden] { display: none; }
+
+/* Support */
+.support { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px clamp(32px, 6vw, 96px); align-items: center; }
+.support-text { display: grid; gap: 22px; justify-items: start; }
+.support-text h2 { margin-bottom: 6px; }
+.support .button svg { width: 24px; height: 24px; }
+.thanks { display: grid; gap: 16px; justify-items: center; }
+.thanks svg { display: block; width: 100%; max-width: 520px; height: auto; overflow: visible; }
+.thanks .picture { fill: var(--level-color); transition: fill .35s linear; }
+.thanks text { fill: var(--ink); }
+.thanks .scan { font-size: 29px; font-weight: 780; font-stretch: 112%; letter-spacing: -.02em; }
+.thanks .cone { transform-box: fill-box; transform-origin: center; }
+
+/* The page ends the way it starts: a lit surface that moves with the volume */
+.outro { position: relative; overflow: hidden; padding-block: clamp(56px, 8vw, 112px) clamp(190px, 24vw, 330px); color: var(--ink); background: var(--level-color); transition: background-color .35s linear; }
+.outro .wrap { display: grid; gap: 28px; justify-items: start; }
+.outro h2 { font-size: clamp(2.5rem, 7vw, 6rem); }
+.outro :focus-visible { outline-color: var(--ink); }
+.spectrum { position: absolute; inset: auto 0 0 0; width: 100%; height: clamp(150px, 20vw, 280px); }
+.spectrum path { fill: none; stroke: var(--ink); stroke-width: 12; stroke-linecap: round; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; padding-block: 28px; font-size: 1rem; color: var(--muted); }
+footer nav { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+
+@media (max-width: 860px) {
+  .why, .steps-head, .studio, .install, .faq, .contact, .support { grid-template-columns: minmax(0, 1fr); }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .screen { align-items: start; }
+  .faq > h2 { position: static; }
+  .answer { padding-right: 0; }
+}
+@media (max-width: 560px) {
+  .screen { column-gap: 14px; grid-template-rows: auto 1fr; }
+  .pitch { display: contents; }
+  .pitch h1 { grid-column: 1; font-size: clamp(1.6rem, 7.6vw, 2.5rem); }
+  .pitch .lead { grid-column: 1; }
+  .osd { grid-column: 2; grid-row: 1 / span 2; }
+  .actions, .pitch .fine { grid-column: 1 / -1; position: relative; }
+  .actions .button, .contact form .button { width: 100%; }
+  .field { -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); height: 34%; }
+  .field path { opacity: .28; }
+  /* A phone cannot scan its own screen */
+  .thanks .qr { display: none; }
+}
+/* The menu needs its script, so without one the links stay in the header and wrap */
+@media (max-width: 680px) {
+  .top { flex-wrap: wrap; }
+  .top nav { flex-wrap: wrap; }
+  .js .top { position: relative; z-index: 10; flex-wrap: nowrap; }
+  .js .brand, .js .burger { position: relative; z-index: 1; transition: color .2s linear; }
+  .js .burger { display: grid; place-items: center; width: 48px; height: 48px; margin-right: -11px; padding: 0; background: none; border: 0; }
+  .burger svg { width: 26px; height: 26px; overflow: visible; }
+  .burger path { transform-box: view-box; transform-origin: center; transition: transform .25s var(--ease), opacity .15s linear; }
+  .js .top nav {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-flow: column nowrap;
+    justify-content: center;
+    gap: 4px;
+    padding: 96px var(--gutter) 40px;
+    overflow-y: auto;
+    background: var(--level-color);
+    color: var(--ink);
+    clip-path: circle(0 at calc(100% - 40px) 42px);
+    visibility: hidden;
+    transition: clip-path .32s var(--ease), visibility 0s .32s, background-color .35s linear;
+  }
+  .js .top nav a { padding-block: 10px; font-size: clamp(2.25rem, 12vw, 3.5rem); font-weight: 780; font-stretch: 116%; letter-spacing: -.025em; line-height: 1.1; }
+  .top.open nav { clip-path: circle(150% at calc(100% - 40px) 42px); visibility: visible; transition-delay: 0s; }
+  .top.open .brand, .top.open .burger { color: var(--ink); }
+  .top.open :focus-visible { outline-color: var(--ink); }
+  .top.open .burger path:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .top.open .burger path:nth-child(2) { opacity: 0; }
+  .top.open .burger path:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .menu-open { overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap top">
+  <a class="brand" href="#top">
+    <svg viewBox="24 24 60 60" aria-hidden="true"><rect x="24" y="24" width="60" height="60" rx="14" fill="#1e222b"/><path d="M38 48h8l10-10v32L46 60h-8z" fill="#fff"/><path d="M60.5 48.64a7 7 0 0 1 0 10.72M65 43.28a14 14 0 0 1 0 21.44" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    ARC Volume
+  </a>
+  <button type="button" class="burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu">
+    <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h20"/><path d="M3 13h20"/><path d="M3 20h20"/></svg>
+  </button>
+  <nav id="menu" aria-label="Main">
+    <a href="#install">Install</a>
+    <a href="#questions">Questions</a>
+    <a href="#contact">Contact</a>
+    <a href="#support">Support</a>
+    <a href="https://github.com/Domanell/android-tv-arc-volume">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+  <div class="room wrap" id="room">
+    <div class="tv">
+      <div class="screen">
+        <svg class="field" viewBox="0 0 1200 360" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="pitch">
+          <h1>See how loud your soundbar is</h1>
+          <p class="lead">Some Android TVs show only + and −, not the volume level, when a soundbar is connected over HDMI ARC or eARC. ARC Volume puts the number back.</p>
+          <div class="actions">
+            <a class="button dark" data-apk href="https://github.com/Domanell/android-tv-arc-volume/releases/latest">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M4 17h12"/></svg>
+              Download APK
+            </a>
+            <a href="https://github.com/Domanell/android-tv-arc-volume/releases">All releases on GitHub</a>
+          </div>
+          <p class="fine">Free, for Android TV and Google TV with Android 11 or newer. <span data-version></span></p>
+        </div>
+        <div class="osd" role="group" aria-label="Volume demo">
+          <div class="osd-panel">
+            <button type="button" data-press="1" aria-label="Volume up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M12 2v20M2 12h20"/></svg></button>
+            <span class="osd-track"></span>
+            <button type="button" data-press="-1" aria-label="Volume down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="M2 12h20"/></svg></button>
+            <button type="button" id="mute" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="1" width="16" height="22" rx="2" fill="currentColor"/><circle cx="12" cy="6.5" r="2" fill="#15120a"/><circle cx="12" cy="15" r="4" fill="none" stroke="#15120a" stroke-width="2"/></svg></button>
+          </div>
+          <output class="osd-number" id="number">
+            <span class="loud" id="digits">26</span>
+            <svg id="muted" viewBox="0 0 24 24" role="img" aria-label="Muted" hidden><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9a4.5 4.5 0 0 1 0 6M4 3l16 18"/></svg>
+          </output>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <svg class="floor" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+      <svg class="soundbar" viewBox="0 0 900 92" role="img" aria-label="Soundbar">
+        <defs>
+          <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d45"/><stop offset=".16" stop-color="#24262c"/><stop offset="1" stop-color="#121317"/></linearGradient>
+          <radialGradient id="coneFill"><stop offset="0" stop-color="#8b909b"/><stop offset=".34" stop-color="#565b66"/><stop offset=".36" stop-color="#2b2e35"/><stop offset="1" stop-color="#6b707b"/></radialGradient>
+          <pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#0b0c0e" opacity=".5"/><circle cx="2.5" cy="2.5" r="1.3" fill="#fff" opacity=".13"/></pattern>
+        </defs>
+        <rect width="900" height="92" rx="16" fill="url(#body)"/>
+        <g id="cones"></g>
+        <rect x="10" y="9" width="880" height="74" rx="10" fill="url(#mesh)"/>
+        <path class="lit-edge" d="M16 1h868" fill="none" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+        <g id="barDisplay"></g>
+      </svg>
+      <div class="compare">
+        <fieldset class="choices">
+          <legend class="sr">Compare the TV with and without ARC Volume</legend>
+          <label><input type="radio" name="compare" value="without">Without the app</label>
+          <label><input type="radio" name="compare" value="with" checked>With ARC Volume</label>
+        </fieldset>
+        <p class="muted">Press + and − on the TV. Hold to go faster.</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="wrap why" id="why">
+    <div class="why-text">
+      <h2>Why your TV doesn't show the soundbar volume</h2>
+      <p>When a soundbar or AV receiver is connected over HDMI ARC or eARC, the TV no longer sets the volume itself. It passes each press of the volume button to the soundbar over HDMI-CEC, and the soundbar reports its volume level back.</p>
+      <p>Android receives that level, but some TVs never put it on screen. You see a volume bar with only plus and minus, or no volume bar at all, and have to guess how loud it is.</p>
+      <p>ARC Volume reads the level and shows the volume number right under the TV's own panel. It appears as soon as you press the button and hides together with the panel.</p>
+    </div>
+    <div class="trip" id="trip">
+      <svg viewBox="0 0 500 500" role="img" aria-label="A TV and a soundbar joined by an HDMI ARC cable. A volume press goes to the soundbar, the level comes back to the TV, and ARC Volume shows it as a number.">
+        <path class="cable" id="cable" d="M190 262C190 350 310 340 310 428"/>
+        <text class="cable-label" x="330" y="352">HDMI ARC</text>
+        <rect x="20" y="8" width="460" height="256" rx="13" fill="#000" stroke="#33363d"/>
+        <rect class="picture" x="27" y="15" width="446" height="242" rx="7"/>
+        <rect x="396" y="32" width="54" height="150" rx="3" fill="#15120a" opacity=".85"/>
+        <path class="key" d="M423 44v20M413 54h20" fill="none" stroke="#fff" stroke-width="4.5"/>
+        <path d="M423 80v54" stroke="#fff" stroke-opacity=".3" stroke-width="4" stroke-linecap="round"/>
+        <path class="key" d="M413 158h20" stroke="#fff" stroke-width="4.5"/>
+        <g class="tile" id="tileLost" opacity="0"><rect class="lost" x="397" y="187" width="52" height="42" rx="3"/><text class="question" x="423" y="217">?</text></g>
+        <g class="tile" id="tileShown"><rect x="396" y="186" width="54" height="44" rx="3" fill="#15120a" opacity=".85"/><text x="423" y="217">30</text></g>
+        <rect x="30" y="428" width="440" height="64" rx="12" fill="url(#body)"/>
+        <g id="tripCones"></g>
+        <rect x="37" y="434" width="426" height="52" rx="8" fill="url(#mesh)"/>
+        <g id="tripDisplay"></g>
+        <g class="packet" id="packetPress" opacity="0"><circle r="21" fill="#fff"/><path d="M-9 0H9M0-9V9" stroke="#15120a" stroke-width="4"/></g>
+        <g class="packet" id="packetLevel" opacity="0"><rect class="load" x="-27" y="-21" width="54" height="42" rx="21" stroke="#0d0e11" stroke-width="3"/><text y="8">30</text></g>
+      </svg>
+      <p id="tripCaption">The soundbar reports its level, and ARC Volume puts it on the screen.</p>
+    </div>
+  </section>
+
+  <section class="wrap" id="step">
+    <div class="steps-head">
+      <h2>It learns how far one press goes</h2>
+      <p class="muted">Some soundbars move by 1 level per press, others by 2 or more. ARC Volume works out the step from your first few presses. After that the right number appears as soon as you press the button.</p>
+    </div>
+    <svg class="hop" id="hop" role="img" aria-label="Volume scale with a marker that moves by the soundbar's step on every press"></svg>
+    <div class="hop-controls">
+      <button type="button" class="button lit" id="hopPress">Press volume up</button>
+      <fieldset>
+        <legend>Soundbar step</legend>
+        <span class="choices">
+          <label><input type="radio" name="step" value="2" checked>2</label>
+          <label><input type="radio" name="step" value="3">3</label>
+          <label><input type="radio" name="step" value="4">4</label>
+        </span>
+      </fieldset>
+      <p class="hop-status" id="hopStatus" aria-live="polite">Not learned yet</p>
+    </div>
+  </section>
+
+  <section class="wrap" id="look">
+    <div class="steps-head">
+      <h2>Add a volume bar and make it yours</h2>
+      <p class="muted">Some TVs show no volume panel at all while a soundbar is connected. Turn on the volume bar, then choose its style, color, size and place, and how long it stays on screen.</p>
+    </div>
+    <div class="studio">
+      <div class="preview" id="preview">
+        <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24405e"/><stop offset=".62" stop-color="#c0765c"/><stop offset="1" stop-color="#e8a765"/></linearGradient></defs>
+          <rect width="800" height="500" fill="url(#sky)"/>
+          <circle cx="300" cy="292" r="54" fill="#ffe0a6"/>
+          <path d="M0 330q90-70 190-26t200-20 210 10 200-34v240H0z" fill="#7d4a55"/>
+          <path d="M0 384q130-64 270-18t260-26 270 4v156H0z" fill="#4c3347"/>
+          <path d="M0 440q180-50 380-10t420-24v94H0z" fill="#251f33"/>
+        </svg>
+        <div class="overlay" id="overlay" style="--x:93;--y:50">
+          <div class="bar" id="bar" data-style="segmented"></div>
+          <div class="num" id="previewNumber">26</div>
+        </div>
+      </div>
+      <div class="tools">
+        <div>
+          <label class="label" for="slider">Volume</label>
+          <input class="slider" id="slider" type="range" min="0" max="50" step="2" value="26">
+        </div>
+        <fieldset>
+          <legend>Style</legend>
+          <span class="choices">
+            <label><input type="radio" name="style" value="solid">Solid</label>
+            <label><input type="radio" name="style" value="segmented" checked>Segmented</label>
+            <label><input type="radio" name="style" value="outline">Outline</label>
+            <label><input type="radio" name="style" value="notrack">No track</label>
+          </span>
+        </fieldset>
+        <fieldset>
+          <legend>Color</legend>
+          <div class="swatches" id="swatches"></div>
+        </fieldset>
+        <div class="move-row">
+          <fieldset>
+            <legend>Direction</legend>
+            <span class="choices">
+              <label><input type="radio" name="direction" value="vertical" checked>Vertical</label>
+              <label><input type="radio" name="direction" value="horizontal">Horizontal</label>
+            </span>
+          </fieldset>
+          <div role="group" aria-labelledby="padLabel">
+            <span class="label" id="padLabel">Position</span>
+            <div class="pad">
+              <button type="button" data-move="0,-1" aria-label="Move up"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 12 6-6 6 6"/></svg></button>
+              <button type="button" data-move="-1,0" aria-label="Move left"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-6 6 6 6"/></svg></button>
+              <button type="button" data-move="1,0" aria-label="Move right"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 6 6-6 6"/></svg></button>
+              <button type="button" data-move="0,1" aria-label="Move down"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6 6 6-6"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap facts" aria-label="More features">
+    <div>
+      <svg viewBox="0 0 72 72" aria-hidden="true"><path d="M12 28h12l14-12v40L24 44H12z"/><path class="accent" d="M47 28a11 11 0 0 1 0 16M54 21a21 21 0 0 1 0 30"/><path class="cross" pathLength="1" d="M10 10l52 52"/></svg>
+      <h3>Mute is visible too</h3>
+      <p>A crossed-out speaker appears in place of the number when the sound is off.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 72 72" aria-hidden="true"><path class="beam accent" d="M29 26a10 10 0 0 1 14 0"/><path class="beam accent" d="M23 19a19 19 0 0 1 26 0"/><path class="beam accent" d="M17 12a28 28 0 0 1 38 0"/><rect x="26" y="33" width="20" height="36" rx="6"/><path d="M36 40v8M32 44h8M32 57h8"/></svg>
+      <h3>Works with other remotes</h3>
+      <p>Change the volume with the soundbar's own remote or from another HDMI device. If the TV passes the new level on to Android, you see it.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="7" y="12" width="58" height="40" rx="5"/><path d="M26 61h20"/><path class="accent" d="M29 31v-4a7 7 0 0 1 14 0v4M26 31h20v13H26z"/></svg>
+      <h3>Nothing leaves your TV</h3>
+      <p>No ads, no accounts, no tracking. The app does not ask for internet access, so it cannot go online.</p>
+    </div>
+  </section>
+
+  <section class="wrap install" id="install">
+    <div class="install-head">
+      <h2>Install it in five steps</h2>
+      <a class="button lit" data-apk href="https://github.com/Domanell/android-tv-arc-volume/releases/latest">Download APK</a>
+      <p class="muted">To update later, install the new APK over the old one. Your settings are kept.</p>
+    </div>
+    <ol>
+      <li><b style="--w:200;--s:75%">1</b><p>Download the APK.</p></li>
+      <li><b style="--w:360;--s:86%">2</b><p>Copy it to the TV on a USB stick and open it with a file manager, or use an app such as Downloader or Send Files to TV.</p></li>
+      <li><b style="--w:520;--s:98%">3</b><p>If the TV asks, allow installing apps from that source. Then open ARC Volume from the app list.</p></li>
+      <li><b style="--w:700;--s:112%">4</b><p>Select Allow when the app asks to display over other apps. Turn on ARC Volume in the list that opens and press Back.</p></li>
+      <li><b style="--w:900;--s:125%">5</b><p>The app says Running. Press Back and change the volume. The number is there.</p></li>
+    </ol>
+  </section>
+
+  <section class="wrap faq" id="questions">
+    <h2>Questions</h2>
+    <div>
+      <h3>Before you install</h3>
+      <details>
+        <summary>Will it work on my TV?</summary>
+        <div class="answer">
+          <p>You need Android TV or Google TV with Android 11 or newer, and a soundbar or receiver connected over HDMI ARC. The TV also has to pass the soundbar's level on to Android. Not every model does, and the quickest way to find out is to install the app and press the volume button.</p>
+          <p>Samsung, LG and Roku TVs do not run Android, so the app cannot be installed on them.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Does it work on Sony, Hisense or Philips TVs?</summary>
+        <div class="answer"><p>ARC Volume is not tied to one brand. It can be installed on any Android TV or Google TV with Android 11 or newer, and it shows the number when the TV passes the soundbar's level on to Android.</p></div>
+      </details>
+      <details>
+        <summary>Does it work with eARC and AV receivers?</summary>
+        <div class="answer">
+          <p>Yes, if the receiver or soundbar reports its level to the TV. The volume goes over HDMI-CEC with both ARC and eARC, so the app reads it the same way.</p>
+          <p>Some receivers change the volume by half a level. For them there is an experimental 0.5 step in <strong>Volume tracking</strong>.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Why does my TV show only + and − with a soundbar?</summary>
+        <div class="answer"><p>The soundbar controls the volume, not the TV, so the TV's volume panel shows only the direction. The level itself reaches Android over HDMI-CEC but is not displayed. ARC Volume displays it.</p></div>
+      </details>
+      <details>
+        <summary>Why did the volume number disappear after a TV update?</summary>
+        <div class="answer"><p>A firmware update can change what the TV's volume panel shows while a soundbar is connected. If the TV still passes the level on to Android, ARC Volume brings the number back.</p></div>
+      </details>
+      <details>
+        <summary>My TV shows no volume panel at all. Does the app help?</summary>
+        <div class="answer"><p>Yes, if the TV still passes the level on to Android. Open <strong>Appearance</strong> in the app and turn on <strong>Show volume bar</strong>. You get a full volume bar with the number next to it.</p></div>
+      </details>
+      <details>
+        <summary>Is it really free?</summary>
+        <div class="answer">
+          <p>Yes, ARC Volume is completely free. There are no ads and no paid features, and the source code is <a href="https://github.com/Domanell/android-tv-arc-volume">open on GitHub</a> under the MIT license.</p>
+          <p>If you like the app, you can <a href="#support">support its development</a>. It is up to you, and the app works the same either way.</p>
+        </div>
+      </details>
+      <h3>Using the app</h3>
+      <details>
+        <summary>How do I turn on the volume bar?</summary>
+        <div class="answer"><p>Open <strong>Appearance</strong> in the app and turn on <strong>Show volume bar</strong>. It is off by default. The same screen has its style, color, size and direction.</p></div>
+      </details>
+      <details>
+        <summary>Can ARC Volume hide the TV's own volume panel?</summary>
+        <div class="answer">
+          <p>No. ARC Volume does not remove, move or change anything on your TV. It only adds its own number and bar on top of the picture, so the TV's on-screen volume panel keeps appearing as before.</p>
+          <p>If the two overlap, move the number or the bar with <strong>Position</strong> in <strong>Appearance</strong>.</p>
+        </div>
+      </details>
+      <details>
+        <summary>My soundbar moves by 2 levels per press, but the TV by 1. What do I do?</summary>
+        <div class="answer">
+          <p>Usually nothing. ARC Volume learns the soundbar's step from your first few presses and then shows the right number at once.</p>
+          <p>If the number is still wrong, open <strong>Volume tracking</strong> and select <strong>Measure step now</strong>. You can also set <strong>Tracking mode</strong> to <strong>Manual step</strong> and choose 2 in <strong>Step per press</strong>.</p>
+          <p>This only changes the number on screen. How far the volume moves per press is up to the TV and the soundbar.</p>
+        </div>
+      </details>
+      <details>
+        <summary>How do I move the number or change its look?</summary>
+        <div class="answer"><p>Open <strong>Appearance</strong>. To move the number or the bar, select its <strong>Position</strong>, use the arrows on the remote and press OK when it is right. Hold an arrow to move faster. Color, size and background are on the same screen.</p></div>
+      </details>
+      <details>
+        <summary>Can the number stay on screen longer?</summary>
+        <div class="answer"><p>Yes. In <strong>Appearance</strong>, set <strong>Hide after</strong> to anything from 1 to 10 seconds. The default is 3 seconds, the same as the TCL volume panel.</p></div>
+      </details>
+      <h3>When something looks off</h3>
+      <details>
+        <summary>I see no number at all</summary>
+        <div class="answer"><p>Open ARC Volume. If it asks for <strong>Display over other apps</strong>, allow it. The screen should say <strong>Running</strong>.</p></div>
+      </details>
+      <details id="restart">
+        <summary>The number is gone after I restarted the TV</summary>
+        <div class="answer">
+          <p>Some TVs, TCL among them, do not let apps start by themselves. Opening ARC Volume once after a restart brings the number back. To make it start on its own on a TCL TV:</p>
+          <ol>
+            <li>In ARC Volume, open <strong>Permissions and auto-start</strong> and select <strong>Auto-start</strong>.</li>
+            <li>TCL Guard opens on <strong>Permission Shield, Auto Launch</strong>. Turn on ARC Volume there.</li>
+          </ol>
+          <p>If your TCL has no Auto Launch tab, you can <a href="https://github.com/Domanell/android-tv-arc-volume#tcl-tvs-auto-start-with-adb">allow it once from a computer</a>.</p>
+        </div>
+      </details>
+      <details>
+        <summary>The number disappeared without a restart</summary>
+        <div class="answer"><p>The TV stopped ARC Volume to free memory. Open the app once to start it again.</p></div>
+      </details>
+      <details>
+        <summary>The number is wrong for a moment, then corrects itself</summary>
+        <div class="answer"><p>That is normal for the first few presses, while ARC Volume learns your soundbar's step. If it keeps happening, open <strong>Volume tracking</strong> and select <strong>Measure step now</strong>.</p></div>
+      </details>
+      <details>
+        <summary>The number lags when I press quickly</summary>
+        <div class="answer"><p>During fast presses the soundbar itself reports its level late. The number always ends on the right level.</p></div>
+      </details>
+      <details>
+        <summary>The number jumps back and forth when I press quickly</summary>
+        <div class="answer">
+          <p>Some receivers speed up the volume during quick presses, so the predicted number and the real one differ. Open <strong>Volume tracking</strong> and set <strong>Tracking mode</strong> to <strong>Reported volume</strong>. The app then shows only the levels the receiver reports, a little later but without jumps.</p>
+          <p>This mode needs a TV that marks volume reports from HDMI devices, as TCL TVs do. If the number stops appearing, switch back to <strong>Automatic step</strong>.</p>
+        </div>
+      </details>
+      <details>
+        <summary>The volume bar never fills, or fills too early</summary>
+        <div class="answer"><p>Your soundbar's top level differs from the TV's. In <strong>Appearance</strong>, turn off <strong>Automatic maximum</strong> and set <strong>Maximum level</strong> to the highest number your soundbar shows.</p></div>
+      </details>
+      <details>
+        <summary>Nothing shows at 0 or at the maximum</summary>
+        <div class="answer"><p>The level does not change there, so the TV reports nothing and there is nothing to show.</p></div>
+      </details>
+      <details>
+        <summary>My problem is not listed here</summary>
+        <div class="answer"><p>Open <a href="https://github.com/Domanell/android-tv-arc-volume#debug-log">Debug log</a> in the app, press the volume buttons a few times and take a photo of the screen. Then <a href="https://github.com/Domanell/android-tv-arc-volume/issues/new/choose">report it on GitHub</a>. No GitHub account? <a href="#contact">Send a message</a> instead.</p></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="wrap contact" id="contact">
+    <div class="contact-text">
+      <h2>Have a question or an idea?</h2>
+      <p>Write a message, no account needed. The answer comes to your email.</p>
+      <p class="muted">Your email is used only to reply to you. Messages are stored by <a href="https://forminit.com/privacy-policy/">Forminit</a>, the service that receives this form, together with your IP address.</p>
+    </div>
+    <div>
+      <form id="contactForm" action="https://forminit.com/f/ypr5thtd9ip" method="post">
+        <div class="entry">
+          <label for="message">Message</label>
+          <textarea name="fi-text-message" id="message" rows="5" maxlength="5000" aria-describedby="messageHint" required></textarea>
+          <small id="messageHint">If something does not work, add your TV model.</small>
+        </div>
+        <div class="entry">
+          <label for="email">Your email</label>
+          <input type="email" name="fi-sender-email" id="email" autocomplete="email" maxlength="254" required>
+        </div>
+        <input type="hidden" name="_gotcha" value="">
+        <button class="button lit" id="send">Send message</button>
+        <p class="failed" id="failed" role="alert" hidden></p>
+      </form>
+      <div class="sent" id="sent" role="status" tabindex="-1" hidden>
+        <h3>Message sent, thank you</h3>
+        <p>The answer will come to <strong id="sentTo"></strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap support" id="support">
+    <div class="support-text">
+      <h2>Say thanks with a coffee</h2>
+      <p>ARC Volume is free, with no ads and no paid features. If it ended the volume guessing in your home, you can support its development with any amount.</p>
+      <a class="button lit" id="kofi" href="https://ko-fi.com/domanell">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM17 9h1.5a3 3 0 0 1 0 6H17"/><path d="M10 15.5l-2.6-2.5a1.6 1.6 0 0 1 2.6-1.9 1.6 1.6 0 0 1 2.6 1.9z" fill="currentColor" stroke="none"/></svg>
+        Support on Ko-fi
+      </a>
+      <p class="muted">A free way to help: <a href="https://github.com/Domanell/android-tv-arc-volume">star it on GitHub</a> or <a href="https://github.com/Domanell/android-tv-arc-volume/issues/new?template=tv-report.yml">tell us it works on your TV</a>, so more people can find it.</p>
+    </div>
+    <div class="thanks">
+      <svg class="qr" viewBox="0 0 500 272" role="img" aria-label="TV screen with a QR code for ko-fi.com/domanell">
+        <rect x="20" y="8" width="460" height="256" rx="13" fill="#000" stroke="#33363d"/>
+        <rect class="picture" x="27" y="15" width="446" height="242" rx="7"/>
+        <path d="M0 0h7v1h-7zM8 0h3v1h-3zM14 0h2v1h-2zM18 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM12 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM9 2h1v1h-1zM14 2h2v1h-2zM18 2h1v1h-1zM20 2h3v1h-3zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h4v1h-4zM13 3h2v1h-2zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h3v1h-3zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h2v1h-2zM12 4h5v1h-5zM18 4h1v1h-1zM20 4h3v1h-3zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h2v1h-2zM13 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h7v1h-7zM8 7h1v1h-1zM10 7h3v1h-3zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM12 8h1v1h-1zM15 8h1v1h-1zM17 8h5v1h-5zM24 8h1v1h-1zM3 9h3v1h-3zM10 9h1v1h-1zM14 9h3v1h-3zM20 9h2v1h-2zM23 9h1v1h-1zM2 10h1v1h-1zM4 10h6v1h-6zM11 10h5v1h-5zM18 10h5v1h-5zM0 11h3v1h-3zM4 11h1v1h-1zM10 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM22 11h2v1h-2zM0 12h1v1h-1zM3 12h6v1h-6zM11 12h2v1h-2zM18 12h2v1h-2zM21 12h4v1h-4zM0 13h5v1h-5zM8 13h2v1h-2zM12 13h1v1h-1zM14 13h3v1h-3zM20 13h1v1h-1zM23 13h1v1h-1zM2 14h2v1h-2zM5 14h2v1h-2zM8 14h4v1h-4zM14 14h3v1h-3zM18 14h5v1h-5zM2 15h3v1h-3zM7 15h6v1h-6zM14 15h1v1h-1zM19 15h2v1h-2zM22 15h2v1h-2zM0 16h4v1h-4zM6 16h2v1h-2zM9 16h1v1h-1zM11 16h2v1h-2zM15 16h8v1h-8zM8 17h1v1h-1zM10 17h2v1h-2zM13 17h2v1h-2zM16 17h1v1h-1zM20 17h1v1h-1zM0 18h7v1h-7zM8 18h1v1h-1zM11 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM10 19h3v1h-3zM14 19h3v1h-3zM20 19h5v1h-5zM0 20h1v1h-1zM2 20h3v1h-3zM6 20h1v1h-1zM8 20h5v1h-5zM16 20h7v1h-7zM0 21h1v1h-1zM2 21h3v1h-3zM6 21h1v1h-1zM11 21h1v1h-1zM14 21h2v1h-2zM17 21h3v1h-3zM22 21h3v1h-3zM0 22h1v1h-1zM2 22h3v1h-3zM6 22h1v1h-1zM9 22h1v1h-1zM11 22h5v1h-5zM17 22h2v1h-2zM21 22h1v1h-1zM23 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h4v1h-4zM15 23h1v1h-1zM19 23h5v1h-5zM0 24h7v1h-7zM8 24h1v1h-1zM12 24h1v1h-1zM15 24h1v1h-1zM22 24h3v1h-3z" transform="translate(48 36) scale(8)" fill="#15120a" shape-rendering="crispEdges"/>
+        <text class="scan" x="274" y="118">Scan with</text>
+        <text class="scan" x="274" y="150">your phone</text>
+        <text x="274" y="182" font-size="17" font-weight="520">ko-fi.com/domanell</text>
+      </svg>
+      <svg viewBox="0 0 500 64" aria-hidden="true">
+        <rect x="30" width="440" height="64" rx="12" fill="url(#body)"/>
+        <g id="thanksCones"></g>
+        <rect x="37" y="6" width="426" height="52" rx="8" fill="url(#mesh)"/>
+        <g id="thanksDisplay"></g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="outro" id="outro">
+    <svg class="spectrum" viewBox="0 0 1440 280" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path/></svg>
+    <div class="wrap">
+      <h2>Stop <br>guessing <br>the volume</h2>
+      <div class="actions">
+        <a class="button dark" data-apk href="https://github.com/Domanell/android-tv-arc-volume/releases/latest">Download APK</a>
+        <a href="https://github.com/Domanell/android-tv-arc-volume/releases">All releases on GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ARC Volume, MIT license</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/Domanell/android-tv-arc-volume">Source code</a>
+      <a href="https://github.com/Domanell/android-tv-arc-volume/issues/new/choose">Report a problem</a>
+      <a href="https://ko-fi.com/domanell">Ko-fi</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const MAX = 50;
+  const STEP = 2;
+  const SVG = 'http://www.w3.org/2000/svg';
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  const root = document.documentElement;
+  root.classList.add('js');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+  const make = (name, attributes, parent) => {
+    const node = document.createElementNS(SVG, name);
+    for (const key in attributes) node.setAttribute(key, attributes[key]);
+    if (parent) parent.append(node);
+    return node;
+  };
+
+  /* Mobile menu */
+  const header = $('.top');
+  const burger = $('#burger');
+  const setMenu = (open) => {
+    header.classList.toggle('open', open);
+    root.classList.toggle('menu-open', open);
+    burger.setAttribute('aria-expanded', open);
+    $$('main, footer').forEach((part) => { part.inert = open; });
+  };
+  burger.addEventListener('click', () => setMenu(!header.classList.contains('open')));
+  $$('.top a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !header.classList.contains('open')) return;
+    setMenu(false);
+    burger.focus();
+  });
+  matchMedia('(max-width: 680px)').addEventListener('change', () => setMenu(false));
+
+  /* Quiet is green, loud is coral: the same order as the app's own bar gradient */
+  const RAMP = [[116, 209, 155], [255, 210, 77], [255, 127, 110]];
+  const ramp = (share) => {
+    const at = clamp(share, 0, 1) * (RAMP.length - 1);
+    const index = Math.min(RAMP.length - 2, Math.floor(at));
+    const mix = RAMP[index].map((c, i) => Math.round(c + (RAMP[index + 1][i] - c) * (at - index)));
+    return `rgb(${mix.join(' ')})`;
+  };
+
+  /* Dot-matrix display of a soundbar: 5 by 7 glyphs, one bit per dot */
+  const GLYPHS = {
+    0: [14, 17, 17, 17, 17, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 2, 4, 8, 31], 3: [31, 2, 4, 2, 1, 17, 14],
+    4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8],
+    8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12],
+    M: [17, 27, 21, 21, 17, 17, 17], U: [17, 17, 17, 17, 17, 17, 14], T: [31, 4, 4, 4, 4, 4, 4], E: [31, 16, 16, 30, 16, 16, 31],
+    H: [17, 17, 17, 31, 17, 17, 17], A: [14, 17, 17, 31, 17, 17, 17], N: [17, 25, 21, 19, 17, 17, 17], K: [17, 18, 20, 24, 20, 18, 17],
+    S: [15, 16, 16, 14, 1, 1, 30], '♥': [0, 10, 31, 31, 14, 4, 0]
+  };
+  const addDisplay = (parent, x, y, characters, pitch) => {
+    const columns = characters * 6 - 1;
+    const width = columns * pitch;
+    const group = make('g', { class: 'display' }, parent);
+    make('rect', { x: x - width / 2 - 8, y: y - 3.5 * pitch - 6, width: width + 16, height: 7 * pitch + 12, rx: 5, fill: '#08090a' }, group);
+    const matrix = make('g', {}, group);
+    const pixels = Array.from({ length: 7 * columns }, (_, i) => make('circle', {
+      cx: x - width / 2 + (i % columns + .5) * pitch, cy: y + (Math.floor(i / columns) - 3) * pitch, r: pitch * .4, class: 'pixel'
+    }, matrix));
+    const lamp = make('g', { class: 'lamp' }, group);
+    make('circle', { cx: x + width / 2 + 23, cy: y, r: pitch * 1.9, opacity: .32 }, lamp);
+    make('circle', { cx: x + width / 2 + 23, cy: y, r: pitch * .85 }, lamp);
+    let shown = '';
+    let blinking;
+    return {
+      show(value) {
+        const text = String(value);
+        if (text === shown) return;
+        shown = text;
+        const start = Math.floor((columns - (text.length * 6 - 1)) / 2);
+        pixels.forEach((pixel, i) => {
+          const column = i % columns - start;
+          const glyph = column >= 0 && column % 6 < 5 && GLYPHS[text[Math.floor(column / 6)]];
+          pixel.classList.toggle('on', Boolean(glyph && glyph[Math.floor(i / columns)] >> (4 - column % 6) & 1));
+        });
+      },
+      blink(times) {
+        if (calm.matches) return;
+        if (blinking) blinking.cancel();
+        blinking = lamp.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: .08, offset: .51 }, { opacity: .08 }], { duration: 240, iterations: times });
+      }
+    };
+  };
+  const barDisplay = addDisplay($('#barDisplay'), 450, 46, 4, 6);
+
+  let level = 26;
+  let muted = false;
+  /* Follows the level smoothly, so the waves swell instead of jumping */
+  let energy = level / MAX;
+
+  const digits = $('#digits');
+  const mutedIcon = $('#muted');
+  const slider = $('#slider');
+  const previewNumber = $('#previewNumber');
+  const bar = $('#bar');
+  const muteButton = $('#mute');
+  const segments = Array.from({ length: 16 }, () => bar.appendChild(document.createElement('i')));
+
+  const setLevel = (next) => {
+    const previous = level;
+    level = clamp(next, 0, MAX);
+    const share = level / MAX;
+    root.style.setProperty('--level', share);
+    root.style.setProperty('--level-color', ramp(share));
+    digits.textContent = level;
+    barDisplay.show(level);
+    if (level !== previous) barDisplay.blink(3);
+    previewNumber.textContent = level;
+    slider.value = level;
+    segments.forEach((segment, i) => segment.classList.toggle('on', i < Math.round(share * segments.length)));
+    if (level !== previous && !calm.matches) {
+      const from = level > previous ? 45 : -45;
+      digits.animate([{ transform: `translateY(${from}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }],
+        { duration: 170, easing: 'cubic-bezier(.2,0,0,1)' });
+    }
+    if (calm.matches) drawRoom(0, true);
+  };
+
+  const setMuted = (next) => {
+    if (muted !== next) barDisplay.blink(3);
+    muted = next;
+    barDisplay.show(muted ? 'MUTE' : level);
+    digits.toggleAttribute('hidden', muted);
+    digits.style.display = muted ? 'none' : '';
+    mutedIcon.style.display = muted ? '' : 'none';
+    mutedIcon.toggleAttribute('hidden', !muted);
+    muteButton.setAttribute('aria-pressed', muted);
+    if (calm.matches) drawRoom(0, true);
+  };
+
+  /* Sound: lines on the screen, speaker cones, rings on the floor */
+  const field = $('.field');
+  const lines = Array.from({ length: 11 }, () => make('path', {}, field));
+  const floor = $('.floor');
+  const rings = Array.from({ length: 10 }, () => make('ellipse', { cx: 720, cy: -30 }, floor));
+  const addCones = (parent, y, list) => list.map(([x, r, weight]) => {
+    make('circle', { cx: x, cy: y, r: r + 3, fill: '#0b0c0e' }, parent);
+    return { cone: make('circle', { cx: x, cy: y, r, fill: 'url(#coneFill)', class: 'cone' }, parent), weight };
+  });
+  const cones = addCones($('#cones'), 46, [[92, 32, 1], [196, 32, .9], [316, 15, .5], [584, 15, .5], [704, 32, .9], [808, 32, 1]]);
+  const spectrum = $('.spectrum path');
+
+  const drawRoom = (time, still) => {
+    const target = muted ? 0 : level / MAX;
+    energy = still ? target : energy + (target - energy) * .09;
+    const beat = Math.pow(.5 + .5 * Math.sin(time * 5.2), 3) * .7 + Math.pow(.5 + .5 * Math.sin(time * 2.6 + 1), 4) * .3;
+
+    lines.forEach((line, row) => {
+      const depth = row / (lines.length - 1);
+      const base = 172 + depth * 178;
+      /* Peaks flatten towards this height, so loud ones stay inside the drawing */
+      const room = base - 6;
+      let d = '';
+      let lastX = 0;
+      let lastY = base;
+      for (let i = 0; i <= 80; i++) {
+        const x = i / 80;
+        const hill = Math.exp(-Math.pow((x - .76) / .17, 2));
+        const wave = Math.sin(x * 31 + time * 2.1 + row * 1.3) * .5 + Math.sin(x * 57 - time * 3.1 + row * 2.1) * .3 + Math.sin(x * 13 + time * 1.2 - row) * .5;
+        const rise = hill * energy * (30 + 130 * wave * wave) * (.75 + .35 * beat);
+        const y = base - room * (1 - Math.exp(-rise / room));
+        d += i ? `Q${lastX.toFixed(1)} ${lastY.toFixed(1)} ${((lastX + x * 1200) / 2).toFixed(1)} ${((lastY + y) / 2).toFixed(1)}` : `M0 ${y.toFixed(1)}`;
+        lastX = x * 1200;
+        lastY = y;
+      }
+      d += `L1200 ${lastY.toFixed(1)}`;
+      line.setAttribute('d', d);
+    });
+
+    cones.forEach(({ cone, weight }) => {
+      cone.style.transform = `scale(${(1 - .02 + energy * beat * .17 * weight).toFixed(3)})`;
+    });
+
+    rings.forEach((ring, i) => {
+      const travel = (i / rings.length + time * .11) % 1;
+      const radius = 260 + travel * 760;
+      ring.setAttribute('rx', radius.toFixed(1));
+      ring.setAttribute('ry', (radius * .4).toFixed(1));
+      ring.style.opacity = (energy * Math.sin(Math.PI * travel) * .75).toFixed(3);
+      ring.style.strokeWidth = (1 + energy * 3 * (1 - travel)).toFixed(2);
+    });
+
+    let columns = '';
+    for (let i = 0; i < 60; i++) {
+      const shape = Math.abs(Math.sin(i * .37 + time * 1.7) * .6 + Math.sin(i * .83 - time * 2.6) * .4);
+      const height = 4 + energy * (30 + 230 * shape) * (.7 + .3 * beat);
+      columns += `M${12 + i * 24} 290V${(286 - height).toFixed(1)}`;
+    }
+    spectrum.setAttribute('d', columns);
+  };
+
+  const visible = new Set();
+  let frame = 0;
+  const loop = (now) => {
+    drawRoom(now / 1000, false);
+    frame = requestAnimationFrame(loop);
+  };
+  const updateLoop = () => {
+    cancelAnimationFrame(frame);
+    if (calm.matches) drawRoom(0, true);
+    else if (visible.size && !document.hidden) frame = requestAnimationFrame(loop);
+  };
+  const watcher = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => visible[entry.isIntersecting ? 'add' : 'delete'](entry.target));
+    updateLoop();
+  });
+  watcher.observe($('#room'));
+  watcher.observe($('#outro'));
+  document.addEventListener('visibilitychange', updateLoop);
+  calm.addEventListener('change', updateLoop);
+
+  /* The page presses the buttons itself until the visitor does */
+  let demoTimer = 0;
+  const takeOver = () => {
+    clearTimeout(demoTimer);
+    demoTimer = 0;
+    $('#number').setAttribute('aria-live', 'polite');
+  };
+  const press = (direction) => {
+    if (muted) setMuted(false);
+    setLevel(level + direction * STEP);
+  };
+
+  const holdable = (button, action) => {
+    let timer = 0;
+    let handled = false;
+    const stop = () => clearTimeout(timer);
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button) return;
+      handled = true;
+      action();
+      const repeat = () => { action(); timer = setTimeout(repeat, 110); };
+      timer = setTimeout(repeat, 420);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((type) => button.addEventListener(type, stop));
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    /* Keyboards and TV remotes send a click with no pointerdown before it */
+    button.addEventListener('click', () => {
+      if (!handled) action();
+      handled = false;
+    });
+  };
+
+  $$('[data-press]').forEach((button) => holdable(button, () => { takeOver(); press(Number(button.dataset.press)); }));
+  muteButton.addEventListener('click', () => { takeOver(); setMuted(!muted); });
+  slider.addEventListener('input', () => { takeOver(); if (muted) setMuted(false); setLevel(Number(slider.value)); });
+  $$('[name="compare"]').forEach((radio) => radio.addEventListener('change', () => {
+    $('.osd').classList.toggle('without', radio.value === 'without');
+    $('#number').setAttribute('aria-hidden', radio.value === 'without');
+  }));
+
+  const demo = (presses) => {
+    if (!presses.length) return;
+    demoTimer = setTimeout(() => {
+      const button = $(`[data-press="${presses[0]}"]`);
+      button.classList.add('pressed');
+      setTimeout(() => button.classList.remove('pressed'), 130);
+      press(presses[0]);
+      demo(presses.slice(1));
+    }, 430);
+  };
+
+  /* Step demo: until the step is learned, the first guess is one level and the soundbar corrects it */
+  const hop = $('#hop');
+  const narrow = matchMedia('(max-width: 700px)').matches;
+  const HOP_MAX = narrow ? 20 : 40;
+  const HOP_WIDTH = narrow ? 440 : 1000;
+  const HOP_EDGE = 20;
+  const scaleX = (level) => HOP_EDGE + level / HOP_MAX * (HOP_WIDTH - 2 * HOP_EDGE);
+  const GROUND = 186;
+  hop.setAttribute('viewBox', `0 0 ${HOP_WIDTH} 330`);
+  for (let i = 0; i <= HOP_MAX; i++) {
+    const ten = i % 10 === 0;
+    make('line', { x1: scaleX(i), x2: scaleX(i), y1: GROUND + 12, y2: GROUND + (ten ? 30 : 22), class: ten ? 'tick ten' : 'tick' }, hop);
+    if (ten) make('text', { x: scaleX(i), y: GROUND + 52 }, hop).textContent = i;
+  }
+  const hopBar = make('g', {}, hop);
+  make('rect', { y: 258, width: HOP_WIDTH, height: 72, rx: 13, fill: 'url(#body)' }, hopBar);
+  const hopCones = addCones(hopBar, 294, (narrow ? [.11, .3, .7, .89] : [.07, .16, .27, .73, .84, .93]).map((share) => [share * HOP_WIDTH, 24, 1]));
+  make('rect', { x: 8, y: 265, width: HOP_WIDTH - 16, height: 58, rx: 8, fill: 'url(#mesh)' }, hopBar);
+  const hopDisplay = addDisplay(hopBar, HOP_WIDTH / 2, 294, 2, 5);
+  const kick = (list) => list.forEach(({ cone }) => cone.animate(
+    [{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: .25 }, { transform: 'scale(.96)', offset: .6 }, { transform: 'scale(1)' }], { duration: 300 }));
+  const arcs = make('g', {}, hop);
+  const dot = make('circle', { r: 9, cy: GROUND, class: 'dot' }, hop);
+  const value = make('text', { y: 92, class: 'value' }, hop);
+  const hopStatus = $('#hopStatus');
+  const HOP_START = 4;
+  const PRESSES_TO_LEARN = 3;
+  let hopStep = 2;
+  let hopValue = HOP_START;
+  let hopPresses = 0;
+  let hopBusy = false;
+
+  const place = (at) => {
+    dot.setAttribute('cx', scaleX(at));
+    dot.setAttribute('cy', GROUND);
+    value.setAttribute('x', clamp(scaleX(at), 50, HOP_WIDTH - 50));
+    value.textContent = at;
+  };
+  const resetHop = () => {
+    arcs.replaceChildren();
+    hopValue = HOP_START;
+    hopDisplay.show(hopValue);
+    place(hopValue);
+  };
+  const jump = (from, to, guess) => new Promise((done) => {
+    const x1 = scaleX(from);
+    const x2 = scaleX(to);
+    const lift = Math.min(58, 24 + (x2 - x1) * .5);
+    const arc = make('path', { d: `M${x1} ${GROUND}Q${(x1 + x2) / 2} ${GROUND - lift * 2} ${x2} ${GROUND}`, class: guess ? 'arc guess' : 'arc' }, arcs);
+    value.textContent = to;
+    if (calm.matches) { place(to); done(); return; }
+    const length = arc.getTotalLength();
+    if (!guess) arc.style.strokeDasharray = length;
+    const started = performance.now();
+    const duration = guess ? 130 : 260;
+    const tick = (now) => {
+      const linear = clamp((now - started) / duration, 0, 1);
+      const eased = 1 - Math.pow(1 - linear, 3);
+      const point = arc.getPointAtLength(length * eased);
+      if (!guess) arc.style.strokeDashoffset = length * (1 - eased);
+      dot.setAttribute('cx', point.x);
+      dot.setAttribute('cy', point.y);
+      value.setAttribute('x', clamp(point.x, 50, HOP_WIDTH - 50));
+      if (linear < 1) requestAnimationFrame(tick);
+      else { place(to); if (!guess) kick(hopCones); done(); }
+    };
+    requestAnimationFrame(tick);
+  });
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  const pressHop = async () => {
+    if (hopBusy) return;
+    hopBusy = true;
+    if (hopValue + hopStep > HOP_MAX) resetHop();
+    const from = hopValue;
+    hopValue += hopStep;
+    if (hopPresses < PRESSES_TO_LEARN) {
+      hopPresses++;
+      hopStatus.textContent = 'Learning from your presses';
+      await jump(from, from + 1, true);
+      await wait(calm.matches ? 0 : 260);
+      hopDisplay.show(hopValue);
+      hopDisplay.blink(3);
+      await jump(from, hopValue, false);
+    } else {
+      hopDisplay.show(hopValue);
+      hopDisplay.blink(3);
+      await jump(from, hopValue, false);
+    }
+    if (hopPresses >= PRESSES_TO_LEARN) hopStatus.textContent = `Learned: ${hopStep} levels per press`;
+    hopBusy = false;
+  };
+
+  let hopTouched = false;
+  $('#hopPress').addEventListener('click', () => { hopTouched = true; pressHop(); });
+  $$('[name="step"]').forEach((radio) => radio.addEventListener('change', async () => {
+    hopTouched = true;
+    while (hopBusy) await wait(40);
+    hopStep = Number(radio.value);
+    hopPresses = 0;
+    hopStatus.textContent = 'Not learned yet';
+    resetHop();
+  }));
+  new IntersectionObserver(async ([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    for (let i = 0; i < 7 && !hopTouched && !calm.matches; i++) {
+      await pressHop();
+      await wait(i < PRESSES_TO_LEARN ? 420 : 200);
+    }
+  }, { threshold: .6 }).observe(hop);
+
+  /* Signal demo: a press without the app, then one with it. Goes up and back down, so the loop has no jump */
+  const cable = $('#cable');
+  const cableLength = cable.getTotalLength();
+  const packetPress = $('#packetPress');
+  const packetLevel = $('#packetLevel');
+  const tileLost = $('#tileLost');
+  const tileShown = $('#tileShown');
+  const tripCaption = $('#tripCaption');
+  const tripCones = addCones($('#tripCones'), 460, [[82, 20, 1], [142, 20, 1], [358, 20, 1], [418, 20, 1]]);
+  const tripDisplay = addDisplay($('#tripDisplay'), 250, 460, 2, 5);
+  const [keyUp, keyDown] = $$('.trip .key');
+  let tripRun = 0;
+
+  const showTile = (tile) => [tileLost, tileShown].forEach((each) => each.setAttribute('opacity', each === tile ? 1 : 0));
+  const glide = (packet, duration, pointAt) => new Promise((done) => {
+    const run = tripRun;
+    const started = performance.now();
+    packet.setAttribute('opacity', 1);
+    const tick = (now) => {
+      if (run !== tripRun) { done(); return; }
+      const linear = clamp((now - started) / duration, 0, 1);
+      const eased = linear < .5 ? 2 * linear * linear : 1 - Math.pow(2 - 2 * linear, 2) / 2;
+      const point = pointAt(eased);
+      packet.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`);
+      if (linear < 1) requestAnimationFrame(tick);
+      else done();
+    };
+    requestAnimationFrame(tick);
+  });
+  const down = (at) => cable.getPointAtLength(cableLength * at);
+  const up = (at) => cable.getPointAtLength(cableLength * (1 - at));
+
+  /* [direction, level the soundbar reports, whether ARC Volume is on] */
+  const TRIP = [[1, 28, false], [1, 30, true], [-1, 28, false], [-1, 26, true]];
+  const stopTrip = () => {
+    tripRun++;
+    [packetPress, packetLevel].forEach((packet) => {
+      packet.getAnimations().forEach((animation) => animation.cancel());
+      packet.setAttribute('opacity', 0);
+    });
+  };
+  const playTrip = async () => {
+    stopTrip();
+    const run = tripRun;
+    const stopped = () => run !== tripRun;
+    tripDisplay.show(26);
+    for (let i = 0; ; i = (i + 1) % TRIP.length) {
+      const [direction, reported, withApp] = TRIP[i];
+      const way = direction > 0 ? 'up' : 'down';
+      showTile(null);
+      tripCaption.textContent = withApp ? `With ARC Volume, you press volume ${way} again.` : `You press volume ${way}. The TV passes it to the soundbar.`;
+      packetPress.querySelector('path').setAttribute('d', direction > 0 ? 'M-9 0H9M0-9V9' : 'M-9 0H9');
+      (direction > 0 ? keyUp : keyDown).animate([{ transform: 'scale(1)' }, { transform: 'scale(.6)' }, { transform: 'scale(1)' }], { duration: 260 });
+      await wait(500);
+      if (stopped()) return;
+      await glide(packetPress, 1100, down);
+      if (stopped()) return;
+      packetPress.setAttribute('opacity', 0);
+      kick(tripCones);
+      tripDisplay.blink(6);
+      tripDisplay.show(reported);
+      tripCaption.textContent = `The soundbar changes the volume and reports its level: ${reported}.`;
+      packetLevel.querySelector('text').textContent = reported;
+      await wait(900);
+      if (stopped()) return;
+      await glide(packetLevel, 1300, up);
+      if (stopped()) return;
+      if (withApp) {
+        const edge = up(1);
+        await glide(packetLevel, 480, (at) => ({ x: edge.x + (423 - edge.x) * at, y: edge.y + (208 - edge.y) * at - Math.sin(Math.PI * at) * 40 }));
+        if (stopped()) return;
+        tileShown.querySelector('text').textContent = reported;
+        showTile(tileShown);
+        tileShown.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(.2,0,0,1)' });
+        packetLevel.setAttribute('opacity', 0);
+        tripCaption.textContent = `ARC Volume puts ${reported} on the screen.`;
+        await wait(3200);
+        if (stopped()) return;
+      } else {
+        tripCaption.textContent = `The TV gets the ${reported} but shows only + and −.`;
+        showTile(tileLost);
+        const fade = packetLevel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' });
+        await wait(2400);
+        if (stopped()) return;
+        packetLevel.setAttribute('opacity', 0);
+        fade.cancel();
+      }
+    }
+  };
+  tripDisplay.show(30);
+  new IntersectionObserver(([entry]) => {
+    if (calm.matches) return;
+    if (entry.isIntersecting) playTrip();
+    else stopTrip();
+  }, { threshold: .35 }).observe($('.trip svg'));
+
+  /* Support: the soundbar says thanks */
+  const thanksCones = addCones($('#thanksCones'), 32, [[70, 19, 1], [114, 19, 1], [386, 19, 1], [430, 19, 1]]);
+  const thanksDisplay = addDisplay($('#thanksDisplay'), 250, 32, 6, 4.4);
+  let thanksTimer = 0;
+  const sayThanks = (hearts) => {
+    clearTimeout(thanksTimer);
+    thanksDisplay.show(hearts ? '♥♥♥' : 'THANKS');
+    if (calm.matches) return;
+    thanksDisplay.blink(3);
+    kick(thanksCones);
+    thanksTimer = setTimeout(() => sayThanks(!hearts), hearts ? 1500 : 2800);
+  };
+  thanksDisplay.show('THANKS');
+  ['pointerenter', 'focus'].forEach((type) => $('#kofi').addEventListener(type, () => sayThanks(false)));
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) sayThanks(true);
+    else clearTimeout(thanksTimer);
+  }, { threshold: .5 }).observe($('.thanks'));
+
+  /* Contact form: without this script the browser posts it to the same address.
+     Forminit stores only fields named fi-{type}-{name}: https://forminit.com/docs/form-blocks/ */
+  const contactForm = $('#contactForm');
+  const failed = $('#failed');
+  const sent = $('#sent');
+  let sending = false;
+  const setSending = (on) => {
+    sending = on;
+    $('#send').setAttribute('aria-disabled', on);
+    $('#send').textContent = on ? 'Sending…' : 'Send message';
+  };
+  contactForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (sending) return;
+    const data = new FormData(contactForm);
+    failed.hidden = true;
+    setSending(true);
+    try {
+      const response = await fetch(contactForm.action, { method: 'POST', headers: { Accept: 'application/json' }, body: data, signal: AbortSignal.timeout(20000) });
+      const result = await response.json();
+      /* Some errors, such as an unknown form, come with status 200 */
+      if (!result.submission?.hashId) throw new Error(result.error);
+      $('#sentTo').textContent = data.get('fi-sender-email');
+      contactForm.hidden = true;
+      sent.hidden = false;
+      sent.focus();
+    } catch (error) {
+      console.error(error);
+      const badEmail = error.message === 'FI_SCHEMA_FORMAT_EMAIL';
+      if (badEmail) contactForm.querySelector('[type="email"]').focus();
+      failed.innerHTML = badEmail ? 'Please enter a valid email address.' : 'The message was not sent. Your text is still here, so try again in a minute or <a href="https://github.com/Domanell/android-tv-arc-volume/issues/new/choose">write on GitHub</a>.';
+      failed.hidden = false;
+    }
+    setSending(false);
+  });
+
+  /* Appearance demo: colors are the app's own palette */
+  const overlay = $('#overlay');
+  const COLORS = [['Green to red', null], ['White', '#ffffff'], ['Yellow', '#fdd663'], ['Orange', '#fcad70'], ['Red', '#f28b82'],
+    ['Pink', '#ff8bcb'], ['Purple', '#c58af9'], ['Blue', '#8ab4f8'], ['Cyan', '#78d9ec'], ['Green', '#81c995']];
+  const pickColor = (color) => {
+    overlay.style.setProperty('--pick', color || '#ffffff');
+    segments.forEach((segment, i) => segment.style.setProperty('--c', color || ramp(i / (segments.length - 1))));
+  };
+  COLORS.forEach(([name, color], i) => {
+    const label = document.createElement('label');
+    label.style.setProperty('--s', color || `linear-gradient(to top, ${ramp(0)}, ${ramp(.5)}, ${ramp(1)})`);
+    const input = document.createElement('input');
+    Object.assign(input, { type: 'radio', name: 'color', checked: i === 0 });
+    input.setAttribute('aria-label', name);
+    input.addEventListener('change', () => pickColor(color));
+    label.append(input);
+    $('#swatches').append(label);
+  });
+  $$('[name="style"]').forEach((radio) => radio.addEventListener('change', () => { bar.dataset.style = radio.value; }));
+  $$('[name="direction"]').forEach((radio) => radio.addEventListener('change', () => overlay.classList.toggle('flat', radio.value === 'horizontal')));
+
+  const position = { x: 93, y: 50 };
+  $$('[data-move]').forEach((button) => {
+    const [dx, dy] = button.dataset.move.split(',').map(Number);
+    holdable(button, () => {
+      position.x = clamp(position.x + dx * 9, 3, 97);
+      position.y = clamp(position.y + dy * 9, 5, 95);
+      overlay.style.setProperty('--x', position.x);
+      overlay.style.setProperty('--y', position.y);
+    });
+  });
+
+  pickColor(null);
+  resetHop();
+  setMuted(false);
+  if (calm.matches) {
+    setLevel(level);
+  } else {
+    setLevel(12);
+    energy = 0;
+    demo([1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1]);
+  }
+})();
+</script>
+</body>
+</html>
