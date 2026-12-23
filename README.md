@@ -1,8 +1,8 @@
 # ARC Volume
 
-When a soundbar is connected over HDMI ARC, some Android TVs (for example TCL Google TVs) stop
-showing the volume level. You press the volume button and only see `+` and `-` arrows, so you
-have to guess how loud it is.
+When a soundbar or AV receiver is connected over HDMI ARC or eARC, some Android TVs (for example
+TCL Google TVs) stop showing the volume level. You press the volume button and only see `+` and
+`-` arrows, so you have to guess how loud it is.
 
 ARC Volume fixes that. Every time you change the volume, it shows the soundbar's current level
 as a number right under the TV's own volume panel, and hides it together with the panel.
@@ -156,10 +156,11 @@ To undo it, run the last command with `default` instead of `allow`, or uninstall
 ## How it works
 
 The TV sends volume button presses to the soundbar over HDMI-CEC, and the soundbar reports its
-level back. Android keeps that level, but in ARC "full volume" mode the TV's panel does not show
-it. The soundbar also reports its level when you change the volume with its own remote or from
-another HDMI device; if the TV passes that report on to Android, ARC Volume shows it too. ARC
-Volume reads the level and draws it in a small overlay.
+level back. This is the same over ARC and eARC, because both use HDMI-CEC for the volume. Android
+keeps that level, but in ARC "full volume" mode the TV's panel does not show it. The soundbar
+also reports its level when you change the volume with its own remote or from another HDMI
+device; if the TV passes that report on to Android, ARC Volume shows it too. ARC Volume reads the
+level and draws it in a small overlay.
 
 After a press, the TV first moves its own value by one, and the soundbar's real level arrives
 about 300 ms later. What ARC Volume shows in between depends on the mode chosen in **Volume
