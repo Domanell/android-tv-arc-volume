@@ -36,9 +36,9 @@ public class AboutActivity extends Activity {
         infoSize.rightMargin = Ui.dp(this, 32);
         content.addView(info, infoSize);
 
-        Ui.add(info, Ui.bodyMuted(this, "ARC Volume displays your HDMI ARC soundbar or receiver's "
-                + "current volume in an on-screen overlay. You can customize its position "
-                + "and appearance and optionally show a progress bar."), 0);
+        Ui.add(info, Ui.bodyMuted(this, "ARC Volume displays the current volume of a soundbar or "
+                + "receiver connected over HDMI ARC/eARC in an on-screen overlay. You can "
+                + "customize its position and appearance and optionally show a progress bar."), 0);
         Ui.add(info, Ui.heading(this, "GitHub repository"), Ui.BLOCK);
         TextView source = Ui.link(this, SOURCE_URL, v -> openLink(SOURCE_URL));
         addLink(info, source);
