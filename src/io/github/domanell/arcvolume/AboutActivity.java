@@ -13,10 +13,11 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** App information and an optional link to support its development. */
+/** App information, links to the website and source, and an optional link to support development. */
 public class AboutActivity extends Activity {
-    private static final String SOURCE_URL = "https://github.com/Domanell/android-tv-arc-volume";
-    private static final String SUPPORT_URL = "https://ko-fi.com/domanell";
+    private static final String WEBSITE = "domanell.github.io/android-tv-arc-volume";
+    private static final String SOURCE = "github.com/Domanell/android-tv-arc-volume";
+    private static final String SUPPORT = "ko-fi.com/domanell";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,8 +40,14 @@ public class AboutActivity extends Activity {
         Ui.add(info, Ui.bodyMuted(this, "ARC Volume displays the current volume of a soundbar or "
                 + "receiver connected over HDMI ARC/eARC in an on-screen overlay. You can "
                 + "customize its position and appearance and optionally show a progress bar."), 0);
-        Ui.add(info, Ui.heading(this, "GitHub repository"), Ui.BLOCK);
-        TextView source = Ui.link(this, SOURCE_URL, v -> openLink(SOURCE_URL));
+        Ui.add(info, Ui.heading(this, "Website"), Ui.BLOCK);
+        Ui.add(info, Ui.bodyMuted(this, "Latest version and answers to common questions:"),
+                Ui.GAP);
+        addCode(info, "qr_website", 132, WEBSITE);
+        TextView website = Ui.link(this, WEBSITE, v -> openLink(WEBSITE));
+        addLink(info, website);
+        Ui.add(info, Ui.heading(this, "GitHub repository"), Ui.SECTION);
+        TextView source = Ui.link(this, SOURCE, v -> openLink(SOURCE));
         addLink(info, source);
 
         LinearLayout support = new LinearLayout(this);
@@ -51,19 +58,11 @@ public class AboutActivity extends Activity {
         Ui.add(support, Ui.bodyMuted(this, "If you find ARC Volume useful, you can support its "
                 + "development. All features remain free."), Ui.SECTION);
         Ui.add(support, Ui.bodyMuted(this, "Scan the QR code with your phone:"), Ui.SECTION);
-
-        ImageView code = new ImageView(this);
-        // The build generates no R class, so the drawable is looked up by name.
-        code.setImageResource(getResources().getIdentifier("qr_support", "drawable", getPackageName()));
-        code.setContentDescription("QR code for ko-fi.com/domanell");
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(Ui.dp(this, 232),
-                Ui.dp(this, 232));
-        size.topMargin = Ui.dp(this, Ui.GAP);
-        size.gravity = Gravity.START;
-        support.addView(code, size);
-        TextView donate = Ui.link(this, SUPPORT_URL, v -> openLink(SUPPORT_URL));
+        addCode(support, "qr_support", 232, SUPPORT);
+        TextView donate = Ui.link(this, SUPPORT, v -> openLink(SUPPORT));
         addLink(support, donate);
 
+        website.setNextFocusRightId(donate.getId());
         source.setNextFocusRightId(donate.getId());
         donate.setNextFocusLeftId(source.getId());
         // Nothing is focused at first, so no link looks pre-selected; the first D-pad press
@@ -75,11 +74,24 @@ public class AboutActivity extends Activity {
                 return false;
             }
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? donate : source).requestFocus();
+                (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? donate : website).requestFocus();
             }
             return true;
         });
         column.requestFocus();
+    }
+
+    /** Adds a QR code; {@code sizeDp} equals the image size in pixels, so modules stay sharp. */
+    private void addCode(LinearLayout column, String drawable, int sizeDp, String address) {
+        ImageView code = new ImageView(this);
+        // The build generates no R class, so the drawable is looked up by name.
+        code.setImageResource(getResources().getIdentifier(drawable, "drawable", getPackageName()));
+        code.setContentDescription("QR code for " + address);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(Ui.dp(this, sizeDp),
+                Ui.dp(this, sizeDp));
+        size.topMargin = Ui.dp(this, Ui.GAP);
+        size.gravity = Gravity.START;
+        column.addView(code, size);
     }
 
     private void addLink(LinearLayout column, TextView link) {
@@ -89,9 +101,9 @@ public class AboutActivity extends Activity {
         column.addView(link, params);
     }
 
-    private void openLink(String url) {
+    private void openLink(String address) {
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://" + address)));
         } catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, "No app can open this link on the TV.", Toast.LENGTH_LONG).show();
         }
