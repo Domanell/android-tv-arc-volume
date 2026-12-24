@@ -32,7 +32,8 @@ display and its appearance options in your browser, or ask a question without a 
 - Lets you set the place, size, colors and shape of the number and the bar, and how long they
   stay on screen, in [Appearance](#appearance).
 - Has a [debug log](#debug-log) that helps find out why the number is wrong or missing on your TV.
-- Has no ads, no accounts, no internet access and no tracking. It is free and open source.
+- Has no ads, no accounts and no tracking. It goes online only when you check for updates. It is
+  free and open source.
 
 ## Installation
 
@@ -53,8 +54,10 @@ HDMI ARC was tested on a TCL 55C7K running Android 14 with a Sony HT-S350 soundb
 5. The app's screen now says **Running**. Press Back to close it. ARC Volume keeps working in the
    background.
 
-Change the volume to see the number. To update later, install the new APK over the old one; your
-settings are kept.
+Change the volume to see the number.
+
+To update later, open **About** and select **Check for updates**, or install the new APK over the
+old one. Your settings are kept.
 
 Some TVs, TCL among them, do not let apps start by themselves after a restart. Check this once in
 [Starting with the TV](#starting-with-the-tv).
