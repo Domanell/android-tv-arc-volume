@@ -39,6 +39,11 @@ public class VolumeService extends Service {
      * any wrong prediction (see VolumePredictor).
      */
     private static final long SETTLE_MS = 400;
+    /*
+     * After a held key the TV's index is ahead of a soundbar until its report, which can take
+     * longer than SETTLE_MS. Without a report in this extra time the index is taken as it is.
+     */
+    private static final long LATE_REPORT_MS = 1000;
 
     /*
      * The badge hides the saved delay after the last key press (by default the 3000 ms of the
@@ -97,8 +102,10 @@ public class VolumeService extends Service {
     /** Converts the index to the number shown. */
     private ReceiverScale scale;
     private VolumePredictor predictor;
-    /** Passes the index changes to the predictor in the numbers of the scale. */
-    private ScaledTracker scaledTracker;
+    /** Passes the index changes on to the predictor and keeps the number steady on a held key. */
+    private HeldKeyTracker heldTracker;
+    /** The settle was put off once to wait for a late report. */
+    private boolean settleDeferred;
     /** Set while the half-step mode is on; it then replaces the predictor. */
     private HalfStepTracker halfTracker;
     private final ReportedVolume reported = new ReportedVolume();
@@ -269,8 +276,10 @@ public class VolumeService extends Service {
             } else {
                 // The flags describe the event's own value; the volume may have moved on since.
                 int index = scale.on() && eventValue >= 0 ? eventValue : volume;
-                levelHalves = 2 * scaledTracker.onIndex(index, eventFlags);
-                keyPress = scaledTracker.wasKeyPress();
+                int value = eventValue >= 0 ? eventValue : volume;
+                levelHalves = 2 * heldTracker.onEvent(intent.getIntExtra(EXTRA_PREV_VALUE, value),
+                        value, index, eventFlags);
+                keyPress = heldTracker.wasKeyPress();
             }
         } else if (AppSettings.reportedVolumeMode(this)) {
             levelHalves = reportedHalves();
@@ -306,14 +315,20 @@ public class VolumeService extends Service {
         }
         renderHalves(levelHalves, muted);
         showOverlay();
+        settleDeferred = false;
         handler.removeCallbacks(settleRunnable);
         handler.postDelayed(settleRunnable, SETTLE_MS);
     }
 
     private void settle() {
+        if (halfTracker == null && heldTracker.awaitingReport() && !settleDeferred) {
+            settleDeferred = true;
+            handler.postDelayed(settleRunnable, LATE_REPORT_MS);
+            return;
+        }
         int volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
         boolean muted = audio.isStreamMute(AudioManager.STREAM_MUSIC);
-        boolean learn = !learningPaused && !burstPaused;
+        boolean learn = !learningPaused && !burstPaused && !heldTracker.heldBurst();
         burstPaused = false;
         if (AppSettings.reportedVolumeMode(this)) {
             return;
@@ -328,7 +343,7 @@ public class VolumeService extends Service {
             return;
         }
         int level = scale.level(volume);
-        if (scaledTracker.settle(volume, learn)) {
+        if (heldTracker.settle(volume, learn)) {
             AppSettings.prefs(this).edit()
                     .putInt(AppSettings.KEY_STEP, predictor.step()).apply();
             Log.i(TAG, "learned soundbar step " + predictor.step());
@@ -361,7 +376,8 @@ public class VolumeService extends Service {
         int step = AppSettings.step(this);
         predictor = new VolumePredictor(scale.level(index), step, step != VolumePredictor.UNKNOWN,
                 !AppSettings.stepManual(this), scale.min(), scale.max());
-        scaledTracker = new ScaledTracker(scale, predictor, index);
+        heldTracker = new HeldKeyTracker(scale, predictor,
+                new ScaledTracker(scale, predictor, index), index);
     }
 
     /** Applies a changed receiver scale; the badge shows a number of the old one, so it goes. */
