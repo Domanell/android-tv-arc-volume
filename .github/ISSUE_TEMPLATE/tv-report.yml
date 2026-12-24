@@ -31,5 +31,5 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Debug log photos
-      description: For a problem, open ARC Volume > Debug log, press the volume buttons a few times, and drag photos of the Events and State pages here.
+      label: Debug log
+      description: For a problem, open ARC Volume > Debug log, repeat the problem with the volume buttons and select Share log. Scan the QR code with your phone and select Report on GitHub on the page that opens; it fills in this field. You can also paste the link to the log or drag a photo of the code here. In versions before 1.7.0, drag photos of the Events and State pages.
