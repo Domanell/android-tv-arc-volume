@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debug log | ARC Volume</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0e11">
+<link rel="icon" href="../favicon.png" type="image/png" sizes="192x192">
+<style>
+@font-face {
+  font-family: "Archivo";
+  src: url("../fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --room: #0d0e11;
+  --room-raised: #17191e;
+  --line: #2b2e35;
+  --text: #ecedef;
+  --muted: #a9aeb7;
+  --ink: #15120a;
+  --level-color: #ffd24d;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--room); color: var(--text); font: 400 1.125rem/1.6 "Archivo", system-ui, sans-serif; }
+h1, p, pre { margin: 0; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); font-stretch: 116%; font-weight: 780; letter-spacing: -.025em; line-height: 1; }
+p { max-width: 62ch; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .2em; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 6px; }
+[hidden] { display: none !important; }
+.wrap { display: grid; gap: 20px; width: min(960px, 100% - 32px); margin-inline: auto; padding-block: 24px 64px; }
+.brand { justify-self: start; display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-stretch: 112%; text-decoration: none; margin-bottom: 16px; }
+.brand svg { width: 30px; height: 30px; }
+.muted { color: var(--muted); font-size: 1rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.failed { color: #ff6b6b; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px 16px; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 10px 24px;
+  border: 2px solid var(--level-color);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 680;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform .15s var(--ease);
+}
+.button.lit { background: var(--level-color); color: var(--ink); }
+.button:active { transform: translateY(1px); }
+@media (hover: hover) {
+  .button:not(:active):hover { transform: translateY(-2px); }
+}
+#result { display: grid; gap: 20px; min-width: 0; }
+.log-head { display: flex; align-items: center; justify-content: space-between; }
+.log-head h2 { margin: 0; font-size: 1.125rem; font-weight: 680; }
+.text-button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 1rem; text-decoration: underline; text-underline-offset: .2em; }
+.text-button:hover { text-decoration-thickness: 2px; }
+pre { padding: 16px; overflow-x: auto; background: var(--room-raised); border: 1px solid var(--line); border-radius: 10px; font: 400 .8125rem/1.5 ui-monospace, Consolas, monospace; }
+@media (max-width: 560px) {
+  .actions { gap: 8px; }
+  .button { flex: 1 1 auto; padding-inline: 14px; }
+}
+@media (max-width: 359px) {
+  .button { padding-inline: 10px; font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="brand" href="../">
+    <svg viewBox="24 24 60 60" aria-hidden="true"><rect x="24" y="24" width="60" height="60" rx="14" fill="#1e222b"/><path d="M38 48h8l10-10v32L46 60h-8z" fill="#fff"/><path d="M60.5 48.64a7 7 0 0 1 0 10.72M65 43.28a14 14 0 0 1 0 21.44" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    ARC Volume
+  </a>
+  <h1>Debug log</h1>
+  <p id="empty">To read a log here, open <strong>Debug log</strong> in ARC Volume on the TV, select <strong>Share log</strong> and scan the QR code with your phone.</p>
+  <p id="problem" class="failed" role="alert" hidden></p>
+  <div id="result" hidden>
+    <p id="noEvents" hidden>This log has no volume events, so it will not show the problem. On the TV, go back to <strong>Debug log</strong>, repeat the problem with the volume buttons and select <strong>Share log</strong> again.</p>
+    <p>Copy the link and paste it into the <a href="../#contact">contact form</a>. Say what you pressed and what number you saw. If you have a GitHub account, you can report the problem there instead.</p>
+    <div class="actions">
+      <button class="button lit" id="copyLink">Copy link</button>
+      <a class="button" id="report" href="https://github.com/Domanell/android-tv-arc-volume/issues/new?template=tv-report.yml">Report on GitHub</a>
+    </div>
+    <p id="copyStatus" class="sr" role="status"></p>
+    <p class="muted">The log stays in this browser until you send it or open the GitHub report. Reports on GitHub are public.</p>
+    <div class="log-head">
+      <h2 id="logTitle">Log</h2>
+      <button class="text-button" id="copyText">Copy as text</button>
+    </div>
+    <pre id="log" tabindex="0" role="region" aria-labelledby="logTitle"></pre>
+  </div>
+</main>
+<noscript><p class="wrap">This page needs JavaScript to read the log.</p></noscript>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+
+/**
+ * GitHub answers with an error, or drops the fields on its sign-in page, when the encoded address
+ * is longer than about 6400 characters.
+ */
+const MAX_REPORT_ADDRESS = 6000;
+
+/**
+ * Fills in the fields of the report form (.github/ISSUE_TEMPLATE/tv-report.yml) by their ids. A log
+ * that is too long for the address goes as its newest events and a link to this page.
+ */
+const fillReport = ({ state, events }, toText) => {
+  const [app, tv] = state.split('\n');
+  const total = events.length;
+  const url = new URL($('report').href);
+  url.searchParams.set('version', app.replace(/^App /, ''));
+  url.searchParams.set('tv', tv);
+  const fits = (count) => {
+    const text = toText({ state, events: events.slice(total - count) });
+    const rest = count < total
+      ? `\nThese are the last ${count} of ${total} events. [Open the log with all ${total}](${location.href})` : '';
+    url.searchParams.set('log', `\`\`\`\n${text}\`\`\`${rest}`);
+    return encodeURIComponent(url.href).length <= MAX_REPORT_ADDRESS;
+  };
+  let count = total;
+  while (!fits(count) && count > 1) count--;
+  $('report').href = url;
+};
+
+const showProblem = (text) => {
+  $('problem').textContent = text;
+  $('problem').hidden = false;
+};
+
+const openLink = async () => {
+  const digits = location.hash.replace(/\D/g, '');
+  $('empty').hidden = Boolean(digits);
+  $('problem').hidden = true;
+  $('result').hidden = true;
+  if (!digits) return;
+  if (!('DecompressionStream' in window)) {
+    showProblem('This browser is too old to read the log. Open this link in another browser.');
+    return;
+  }
+  let decoder;
+  try {
+    decoder = await import('./decode.js');
+  } catch (error) {
+    console.error(error);
+    showProblem('The page did not load completely. Check the connection and reload the page.');
+    return;
+  }
+  try {
+    const log = await decoder.decode(digits);
+    $('log').textContent = decoder.toText(log);
+    $('noEvents').hidden = log.events.length > 0;
+    fillReport(log, decoder.toText);
+    $('result').hidden = false;
+  } catch (error) {
+    console.error(error);
+    showProblem('This link is incomplete, so the log cannot be shown. If you got it in a message, copy the whole link. Otherwise scan the code on the TV again.');
+  }
+};
+
+const copyOnClick = (id, text) => {
+  const button = $(id);
+  const label = button.textContent;
+  let timer;
+  button.addEventListener('click', async () => {
+    const status = $('copyStatus');
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(text());
+      button.style.minWidth = `${button.offsetWidth}px`;
+      button.textContent = 'Copied';
+      timer = setTimeout(() => { button.textContent = label; }, 2000);
+      status.className = 'sr';
+      status.textContent = 'Copied';
+    } catch {
+      button.textContent = label;
+      status.className = 'failed';
+      status.textContent = 'Copying did not work. Copy the address of this page from the top of the browser and send that.';
+    }
+  });
+};
+copyOnClick('copyLink', () => location.href);
+copyOnClick('copyText', () => $('log').textContent);
+
+addEventListener('hashchange', openLink);
+openLink();
+</script>
+</body>
+</html>

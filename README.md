@@ -186,17 +186,20 @@ To undo it, run the last command with `default` instead of `allow`, or uninstall
   **Reported volume**.
 - **Nothing shows at volume 0 or at the maximum:** the level does not change there, so the TV
   reports nothing.
-- **The number is wrong in a way not listed here:** report it with photos of the
-  [Debug log](#debug-log).
+- **The number is wrong in a way not listed here:** report it with the [Debug log](#debug-log).
 
 ## Debug log
 
 If the number is wrong or missing and the steps in [Troubleshooting](#troubleshooting) do not
-help, open **ARC Volume > Debug log**. Press the volume buttons a few times, take photos of the
-Events and State pages (use Left/Right on **Page** to switch), and attach them to a
-[report](https://github.com/Domanell/android-tv-arc-volume/issues/new?template=tv-report.yml).
+help, open **ARC Volume > Debug log** and repeat the problem with the volume buttons. Then send the
+log in one of two ways:
 
-The log is recorded only while this screen is open. It is never saved or sent anywhere.
+- Select **Share log** and scan the QR code with your phone. The page that opens shows the log and
+  helps you send it.
+- Take a photo of the log or of the QR code and attach it to a
+  [report](https://github.com/Domanell/android-tv-arc-volume/issues/new?template=tv-report.yml).
+
+The log is recorded only while this screen is open, and nothing is sent until you send it yourself.
 
 ## How it works
 

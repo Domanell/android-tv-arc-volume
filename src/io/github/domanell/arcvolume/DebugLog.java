@@ -5,20 +5,21 @@ import android.os.Bundle;
 import android.os.SystemClock;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
-import java.util.Locale;
+import java.util.List;
 import java.util.TreeSet;
 
 /**
  * In-memory list of the most recent volume events, read by {@link DebugActivity}. The service
- * and the screens run in one process. Lines are kept only while the debug screen is open.
+ * and the screens run in one process. The debug screen turns recording on and clears the list.
  * Main thread only.
  */
 final class DebugLog {
     private static final int CAPACITY = 300;
 
-    private static final ArrayDeque<String> lines = new ArrayDeque<>();
+    private static final ArrayDeque<LogEvent> events = new ArrayDeque<>();
     private static long lastAt = -1;
     private static int count;
     private static boolean recording;
@@ -30,36 +31,37 @@ final class DebugLog {
         return recording;
     }
 
-    /** Recording runs while the debug screen is open; stopping it clears the list. */
     static void setRecording(boolean on) {
         recording = on;
-        if (!on) {
-            clear();
-        }
     }
 
-    /** Adds a line prefixed with its number and the time since the previous line. */
+    /** Adds an event with its number and the time since the previous one. */
     static void add(String text) {
         long now = SystemClock.uptimeMillis();
-        String gap = lastAt < 0 ? "start" : "+" + Math.min(now - lastAt, 999999) + "ms";
+        int gap = lastAt < 0 ? LogEvent.NO_GAP : (int) Math.min(now - lastAt, 999999);
         lastAt = now;
         count++;
-        if (lines.size() == CAPACITY) {
-            lines.removeFirst();
+        if (events.size() == CAPACITY) {
+            events.removeFirst();
         }
-        lines.addLast(String.format(Locale.US, "#%-3d %-8s %s", count, gap, text));
+        events.addLast(new LogEvent(count, gap, text));
     }
 
     static void clear() {
-        lines.clear();
+        events.clear();
         lastAt = -1;
         count = 0;
     }
 
-    /** The newest {@code max} lines, newest first. */
+    /** All kept events, oldest first. */
+    static List<LogEvent> events() {
+        return new ArrayList<>(events);
+    }
+
+    /** The newest {@code max} events as lines, newest first. */
     static String text(int max) {
         StringBuilder out = new StringBuilder();
-        Iterator<String> newestFirst = lines.descendingIterator();
+        Iterator<LogEvent> newestFirst = events.descendingIterator();
         for (int i = 0; i < max && newestFirst.hasNext(); i++) {
             out.append(newestFirst.next()).append('\n');
         }

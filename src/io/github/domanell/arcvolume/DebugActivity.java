@@ -1,6 +1,7 @@
 package io.github.domanell.arcvolume;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -16,8 +17,9 @@ import android.widget.TextView;
 /**
  * Diagnostics for troubleshooting, in three pages switched with Left/Right: the live event list,
  * the app and device state, and the HDMI-CEC messages from the system log, which works only on
- * TCL TVs and needs the READ_LOGS permission granted over ADB. Events are recorded and the
- * system is read only while this screen is open (see {@link DebugLog}).
+ * TCL TVs and needs the READ_LOGS permission granted over ADB. The events and the state can be
+ * shared as a QR code ({@link ShareLogActivity}). Events are recorded and the system is read only
+ * while this screen is open (see {@link DebugLog}).
  */
 public class DebugActivity extends Activity {
     private static final long REFRESH_MS = 300;
@@ -45,11 +47,15 @@ public class DebugActivity extends Activity {
     private String cecText = "";
     private long cecReadAt;
     private boolean cecReading;
+    private boolean sharing;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         audio = getSystemService(AudioManager.class);
+        if (savedInstanceState == null) {
+            DebugLog.clear();
+        }
 
         LinearLayout column = Ui.screen(this);
         column.setPadding(Ui.dp(this, 48), column.getPaddingTop(), Ui.dp(this, 48),
@@ -70,10 +76,13 @@ public class DebugActivity extends Activity {
         columns.addView(right, rightParams);
 
         Ui.add(left, Ui.title(this, "Debug log"), 0);
-        Ui.add(left, Ui.bodyMuted(this, "Press Volume up a few times and read the Events page, newest "
-                + "first. Nothing is recorded or read while this screen is closed."), Ui.GAP);
+        Ui.add(left, Ui.bodyMuted(this, "Repeat the problem with the volume buttons, then select "
+                + "Share log. Nothing is recorded or read while this screen is closed."), Ui.GAP);
         pageRow = Ui.stepperRow(this, "Page", this::changePage);
         Ui.add(left, pageRow.view, Ui.SECTION);
+        Ui.Row shareRow = Ui.row(this, "Share log", v -> share());
+        shareRow.setSummary("Events and State as a QR code");
+        Ui.add(left, shareRow.view, Ui.GAP);
         Ui.Row clearRow = Ui.row(this, "Clear events", v -> {
             DebugLog.clear();
             refresh();
@@ -89,6 +98,7 @@ public class DebugActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        sharing = false;
         DebugLog.setRecording(true);
         refresh();
     }
@@ -98,6 +108,18 @@ public class DebugActivity extends Activity {
         handler.removeCallbacks(refreshRunnable);
         DebugLog.setRecording(false);
         super.onPause();
+    }
+
+    private void share() {
+        if (sharing) {
+            return;
+        }
+        sharing = true;
+        LogShare log = LogShare.of(statePage(), DebugLog.events());
+        startActivity(new Intent(this, ShareLogActivity.class)
+                .putExtra(ShareLogActivity.EXTRA_DIGITS, log.digits)
+                .putExtra(ShareLogActivity.EXTRA_EVENT_COUNT, log.eventCount)
+                .putExtra(ShareLogActivity.EXTRA_DEVICE, deviceLines()));
     }
 
     private void changePage(int direction) {
@@ -149,13 +171,17 @@ public class DebugActivity extends Activity {
                 + audio.isStreamMute(AudioManager.STREAM_MUSIC) + ", " + mode;
     }
 
+    /** The first two lines of the State page; see the format in {@link LogShare}. */
+    private String deviceLines() {
+        return "App " + versionName() + '\n' + Build.MANUFACTURER + ' ' + Build.MODEL
+                + ", Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT
+                + "), build " + Build.ID;
+    }
+
     private String statePage() {
         int service = VolumeService.state(this);
         StringBuilder out = new StringBuilder();
-        out.append("App ").append(versionName()).append('\n');
-        out.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ")
-                .append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT)
-                .append("), build ").append(Build.ID).append("\n\n");
+        out.append(deviceLines()).append("\n\n");
 
         out.append("Service ")
                 .append(service == VolumeService.FOREGROUND ? "foreground"
