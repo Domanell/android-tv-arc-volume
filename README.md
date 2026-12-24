@@ -222,6 +222,7 @@ bash (Git Bash on Windows). No Gradle.
 ```sh
 bash build.sh            # version from the VERSION file
 bash build.sh 1.2.3      # explicit version
+bash test.sh             # only the tests; build.sh runs them before each build
 ```
 
 The APK is written to `build/arc-volume-<version>.apk` and signed with a local debug key. For a

@@ -1,13 +1,8 @@
 package io.github.domanell.arcvolume;
 
 import android.app.Activity;
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.graphics.Rect;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -72,7 +67,7 @@ public class AppearanceActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable levelRunnable = this::update;
-    private final LevelReceiver levelReceiver = new LevelReceiver(this);
+    private final VolumeReceiver levelReceiver = new VolumeReceiver(intent -> updateLevelLater());
     private AudioManager audio;
     private ReceiverScale scale;
     private int minLevel;
@@ -212,36 +207,17 @@ public class AppearanceActivity extends Activity {
         root.post(this::update);
     }
 
-    /*
-     * Static nested class instead of an anonymous one: d8 8.2.2 (build-tools 34.0.0) crashes on
-     * the MethodParameters attribute that javac 21 emits for an inner class's implicit outer
-     * parameter.
-     */
-    private static final class LevelReceiver extends BroadcastReceiver {
-        private final AppearanceActivity activity;
-
-        LevelReceiver(AppearanceActivity activity) {
-            this.activity = activity;
-        }
-
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            activity.handler.removeCallbacks(activity.levelRunnable);
-            activity.handler.postDelayed(activity.levelRunnable, LEVEL_SETTLE_MS);
-        }
+    private void updateLevelLater() {
+        handler.removeCallbacks(levelRunnable);
+        handler.postDelayed(levelRunnable, LEVEL_SETTLE_MS);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         VolumeService.setOverlayPaused(true);
-        IntentFilter filter = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
-        filter.addAction("android.media.STREAM_MUTE_CHANGED_ACTION");
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(levelReceiver, filter, Context.RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(levelReceiver, filter);
-        }
+        levelReceiver.register(this, VolumeReceiver.ACTION_VOLUME_CHANGED,
+                VolumeReceiver.ACTION_MUTE_CHANGED);
         update();
     }
 

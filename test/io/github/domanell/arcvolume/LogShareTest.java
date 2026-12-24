@@ -19,6 +19,8 @@ public final class LogShareTest {
         "VOL 98>95 shown=95 key=Y mute=N FLAGS=20481",
         "VOL 83>97 shown=97 key=Y mute=N FLAGS=256",
         "VOL 52>53 shown=52.5 key=Y mute=N ARC_VOLUME_ACTION=1 FLAGS=4097",
+        "VOL 20>21 now=22 shown=22 key=Y mute=N FLAGS=4097",
+        "VOL 20>-1 now=22 shown=22 key=Y mute=N",
         "SETTLED now=70 step=1 learn=Y", "SETTLED now=53 shown=52.5 half-step",
         "LEARNED step=2", "MUTE now=0 mute=Y STREAM_MUTED=true",
         "VOL -1>07 shown=? key=N", "VOL 1000>0.25 shown=1.50 key=N", "VOL 5.5>05.5 A=[1, 2]",

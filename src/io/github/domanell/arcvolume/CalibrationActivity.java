@@ -1,12 +1,8 @@
 package io.github.domanell.arcvolume;
 
 import android.app.Activity;
-import android.content.BroadcastReceiver;
-import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,12 +20,9 @@ public class CalibrationActivity extends Activity {
     /* Soundbar reports land up to about 300 ms after a press; the user pauses about a second. */
     private static final long SETTLE_MS = 700;
 
-    private static final String ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION";
-    private static final String EXTRA_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE";
-
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable settleRunnable = this::settle;
-    private final VolumeReceiver receiver = new VolumeReceiver(this);
+    private final VolumeReceiver receiver = new VolumeReceiver(intent -> onVolumeChange());
 
     private AudioManager audio;
     /** The step is measured in the numbers shown on screen. */
@@ -40,22 +33,6 @@ public class CalibrationActivity extends Activity {
     private Ui.Row useRow;
     private Ui.Row retryRow;
     private Ui.Row cancelRow;
-
-    /* Static nested class: see VolumeService.VolumeReceiver. */
-    private static final class VolumeReceiver extends BroadcastReceiver {
-        private final CalibrationActivity activity;
-
-        VolumeReceiver(CalibrationActivity activity) {
-            this.activity = activity;
-        }
-
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (intent.getIntExtra(EXTRA_STREAM_TYPE, -1) == AudioManager.STREAM_MUSIC) {
-                activity.onVolumeChange();
-            }
-        }
-    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,12 +62,7 @@ public class CalibrationActivity extends Activity {
     protected void onResume() {
         super.onResume();
         VolumeService.setLearningPaused(true);
-        IntentFilter filter = new IntentFilter(ACTION_VOLUME_CHANGED);
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(receiver, filter);
-        }
+        receiver.register(this, VolumeReceiver.ACTION_VOLUME_CHANGED);
     }
 
     @Override

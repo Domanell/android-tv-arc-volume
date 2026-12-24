@@ -2,7 +2,6 @@ package io.github.domanell.arcvolume;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
@@ -173,9 +172,9 @@ public class DebugActivity extends Activity {
 
     /** The first two lines of the State page; see the format in {@link LogShare}. */
     private String deviceLines() {
-        return "App " + versionName() + '\n' + Build.MANUFACTURER + ' ' + Build.MODEL
-                + ", Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT
-                + "), build " + Build.ID;
+        return "App " + MainActivity.versionName(this) + '\n'
+                + Build.MANUFACTURER + ' ' + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+                + " (SDK " + Build.VERSION.SDK_INT + "), build " + Build.ID;
     }
 
     private String statePage() {
@@ -251,14 +250,6 @@ public class DebugActivity extends Activity {
             case AudioDeviceInfo.TYPE_WIRED_HEADSET: return "WIRED_HEADSET";
             case AudioDeviceInfo.TYPE_IP: return "IP";
             default: return "type " + type;
-        }
-    }
-
-    private String versionName() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException e) {
-            return "?";
         }
     }
 }
