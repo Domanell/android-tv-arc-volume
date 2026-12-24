@@ -5,10 +5,8 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.graphics.PixelFormat;
@@ -62,9 +60,6 @@ public class VolumeService extends Service {
     static final int BACKGROUND = 1;
     static final int FOREGROUND = 2;
 
-    private static final String ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION";
-    private static final String ACTION_MUTE_CHANGED = "android.media.STREAM_MUTE_CHANGED_ACTION";
-    private static final String EXTRA_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE";
     private static final String EXTRA_PREV_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
     private static final String EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE";
     private static final String EXTRA_TYPE_ALIAS = "android.media.EXTRA_VOLUME_STREAM_TYPE_ALIAS";
@@ -85,7 +80,7 @@ public class VolumeService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable settleRunnable = this::settle;
     private final Runnable hideRunnable = this::hideOverlay;
-    private final VolumeReceiver volumeReceiver = new VolumeReceiver(this);
+    private final VolumeReceiver volumeReceiver = new VolumeReceiver(this::onVolumeEvent);
     /* SharedPreferences keeps listeners weakly, so the field holds it. */
     private final SharedPreferences.OnSharedPreferenceChangeListener settingsListener =
             (prefs, key) -> onSettingChanged(key);
@@ -116,26 +111,6 @@ public class VolumeService extends Service {
     /** What the badge shows, in half-units, so a settings change can redraw the bar. */
     private int shownHalves;
     private boolean shownMuted;
-
-    /*
-     * Static nested class instead of an anonymous one: d8 8.2.2 (build-tools 34.0.0) crashes on
-     * the MethodParameters attribute that javac 21 emits for an inner class's implicit outer parameter.
-     */
-    private static final class VolumeReceiver extends BroadcastReceiver {
-        private final VolumeService service;
-
-        VolumeReceiver(VolumeService service) {
-            this.service = service;
-        }
-
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (intent.getIntExtra(EXTRA_STREAM_TYPE, -1) != AudioManager.STREAM_MUSIC) {
-                return;
-            }
-            service.onVolumeEvent(intent);
-        }
-    }
 
     /** Hides the badge at once and keeps it hidden until unpaused. Main thread only. */
     static void setOverlayPaused(boolean paused) {
@@ -204,14 +179,8 @@ public class VolumeService extends Service {
         AppSettings.prefs(this).registerOnSharedPreferenceChangeListener(settingsListener);
         RestartJobService.schedule(this);
 
-        IntentFilter filter = new IntentFilter();
-        filter.addAction(ACTION_VOLUME_CHANGED);
-        filter.addAction(ACTION_MUTE_CHANGED);
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(volumeReceiver, filter, Context.RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(volumeReceiver, filter);
-        }
+        volumeReceiver.register(this, VolumeReceiver.ACTION_VOLUME_CHANGED,
+                VolumeReceiver.ACTION_MUTE_CHANGED);
     }
 
     @Override
@@ -262,7 +231,7 @@ public class VolumeService extends Service {
         long now = SystemClock.uptimeMillis();
         int levelHalves = 2 * scale.level(volume);
         boolean keyPress = false;
-        if (ACTION_VOLUME_CHANGED.equals(action)) {
+        if (VolumeReceiver.ACTION_VOLUME_CHANGED.equals(action)) {
             int eventFlags = flagsOf(intent);
             int eventValue = intent.getIntExtra(EXTRA_VALUE, ReportedVolume.UNKNOWN);
             reported.onEvent(eventFlags, eventValue);
@@ -302,11 +271,11 @@ public class VolumeService extends Service {
                     + " extras=" + intent.getExtras());
         }
         if (DebugLog.recording()) {
-            String raw = DebugLog.extras(intent, EXTRA_STREAM_TYPE, EXTRA_PREV_VALUE, EXTRA_VALUE,
-                    EXTRA_TYPE_ALIAS);
+            String raw = DebugLog.extras(intent, VolumeReceiver.EXTRA_STREAM_TYPE,
+                    EXTRA_PREV_VALUE, EXTRA_VALUE, EXTRA_TYPE_ALIAS);
             // "a>b" is the broadcast's own change, -1 for a missing value; "now" is the volume at
             // this moment, which may have moved on since and is 0 while muted.
-            DebugLog.add(ACTION_VOLUME_CHANGED.equals(action)
+            DebugLog.add(VolumeReceiver.ACTION_VOLUME_CHANGED.equals(action)
                     ? "VOL " + intent.getIntExtra(EXTRA_PREV_VALUE, -1) + ">"
                             + intent.getIntExtra(EXTRA_VALUE, -1) + " now=" + volume
                             + " shown=" + label(levelHalves) + " key=" + (keyPress ? "Y" : "N")
