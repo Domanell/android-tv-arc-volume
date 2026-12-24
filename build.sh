@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds build/arc-volume-<version>.apk without Gradle:
 # aapt2 compile/link, javac, d8, aapt add, zipalign, apksigner.
+# Runs the tests first and stops if one fails; "bash test.sh" runs only the tests.
 # Runs on Linux, macOS and Windows (Git Bash).
 #
 # Usage: bash build.sh [version]      version defaults to the VERSION file, e.g. 1.2.3
@@ -59,6 +60,8 @@ if [ ! -f "$android_jar" ] || [ ! -d "$build_tools" ]; then
     echo "Set ANDROID_HOME and install \"build-tools;$BUILD_TOOLS_VERSION\" \"platforms;$PLATFORM\"." >&2
     exit 1
 fi
+
+bash test.sh
 
 rm -rf build
 mkdir -p build/classes build/dex
