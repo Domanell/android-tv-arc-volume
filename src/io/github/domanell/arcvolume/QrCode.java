@@ -1,3 +1,8 @@
+/*
+ * Parts of this file are based on the QR Code generator library,
+ * Copyright (c) Project Nayuki (MIT License). See res/raw/third_party_licenses.txt.
+ */
+
 package io.github.domanell.arcvolume;
 
 import java.nio.charset.StandardCharsets;
