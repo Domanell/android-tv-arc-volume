@@ -304,8 +304,11 @@ public class VolumeService extends Service {
         if (DebugLog.recording()) {
             String raw = DebugLog.extras(intent, EXTRA_STREAM_TYPE, EXTRA_PREV_VALUE, EXTRA_VALUE,
                     EXTRA_TYPE_ALIAS);
+            // "a>b" is the broadcast's own change, -1 for a missing value; "now" is the volume at
+            // this moment, which may have moved on since and is 0 while muted.
             DebugLog.add(ACTION_VOLUME_CHANGED.equals(action)
-                    ? "VOL " + intent.getIntExtra(EXTRA_PREV_VALUE, -1) + ">" + volume
+                    ? "VOL " + intent.getIntExtra(EXTRA_PREV_VALUE, -1) + ">"
+                            + intent.getIntExtra(EXTRA_VALUE, -1) + " now=" + volume
                             + " shown=" + label(levelHalves) + " key=" + (keyPress ? "Y" : "N")
                             + " mute=" + (muted ? "Y" : "N") + raw
                     : "MUTE now=" + volume + " mute=" + (muted ? "Y" : "N") + raw);
