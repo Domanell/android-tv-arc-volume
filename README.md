@@ -31,6 +31,7 @@ display and its appearance options in your browser, or ask a question without a 
   the new level on to Android.
 - Lets you set the place, size, colors and shape of the number and the bar, and how long they
   stay on screen, in [Appearance](#appearance).
+- Shows the current volume level when you turn on the TV (depends on the TV).
 - Has a [debug log](#debug-log) that helps find out why the number is wrong or missing on your TV.
 - Has no ads, no accounts and no tracking. It goes online only when you check for updates. It is
   free and open source.
@@ -174,6 +175,8 @@ To undo it, run the last command with `default` instead of `allow`, or uninstall
 - **The number is wrong for a moment, then corrects itself:** this is normal for the first couple
   of single presses, while ARC Volume learns how far your soundbar moves per press. If it keeps
   happening, run **Volume tracking > Measure step now**.
+- **The number is wrong right after the TV turns on:** this can happen if you changed the volume on
+  the soundbar while the TV was off. Press a volume button once to correct it.
 - **The number differs from the one on the receiver's display:** the receiver's top volume is
   probably not 100. In **Volume tracking**, turn on **Receiver scale** and set **Receiver maximum**
   to the highest number the receiver can show.
