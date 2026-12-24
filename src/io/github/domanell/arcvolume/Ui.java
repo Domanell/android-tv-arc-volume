@@ -43,6 +43,7 @@ import java.util.function.IntConsumer;
  * <li>{@link #bodyMuted} (body medium, muted color): supporting text that can be skipped: a
  * screen's intro, footnotes, captions, and a row summary.</li>
  * <li>{@link #link} (body large): a focusable text that opens a page.</li>
+ * <li>{@link #button} (label large): an action on a screen that is not a list of rows.</li>
  * <li>{@link #statusChip} (label large): a short colored state label.</li>
  * <li>{@link #monospace}: dense log output, outside the scale.</li>
  * </ul>
@@ -211,6 +212,38 @@ final class Ui {
         return view;
     }
 
+    /**
+     * A pill button like those of the system dialogs on Android TV. It keeps the width of
+     * {@code label}, so a shorter label does not resize it.
+     */
+    static TextView button(Context context, String label, View.OnClickListener onClick) {
+        TextView view = text(context, label, LABEL_LARGE, TEXT);
+        view.setTextColor(textColors(TEXT_ON_FOCUS, TEXT));
+        view.setGravity(Gravity.CENTER);
+        view.setMinHeight(dp(context, 40));
+        view.setPadding(dp(context, 20), 0, dp(context, 20), 0);
+        view.setBackground(fill(context, 20));
+        view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        view.setMinWidth(view.getMeasuredWidth());
+        view.setFocusable(true);
+        view.setOnClickListener(onClick);
+        return view;
+    }
+
+    /**
+     * A column on a lighter panel that sets one block of a screen apart from the rest. The sides
+     * have {@link #BLOCK} padding; top and bottom have less, as text lines add space there.
+     */
+    static LinearLayout card(Context context) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int side = dp(context, BLOCK);
+        int top = dp(context, SECTION);
+        card.setPadding(side, top, side, top);
+        card.setBackground(shape(context, PANEL, 12));
+        return card;
+    }
+
     /** A small rounded label; its text color is the status color and its fill a tint of it. */
     static TextView statusChip(Context context) {
         TextView view = text(context, "", LABEL_LARGE, STATUS_OK);
@@ -247,7 +280,7 @@ final class Ui {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(context, 56));
         row.setPadding(dp(context, 20), dp(context, 10), dp(context, 20), dp(context, 10));
-        row.setBackground(fill(context));
+        row.setBackground(fill(context, 8));
         row.setOnClickListener(onClick);
         row.setFocusable(true);
         row.setClickable(onClick != null);
@@ -361,18 +394,18 @@ final class Ui {
                 new int[] {TEXT_DISABLED, focused, idle});
     }
 
-    private static Drawable fill(Context context) {
+    private static Drawable fill(Context context, int radiusDp) {
         StateListDrawable states = new StateListDrawable();
-        states.addState(DISABLED, shape(context, FILL_DISABLED));
-        states.addState(FOCUSED, shape(context, FILL_FOCUSED));
-        states.addState(StateSet.WILD_CARD, shape(context, FILL_IDLE));
+        states.addState(DISABLED, shape(context, FILL_DISABLED, radiusDp));
+        states.addState(FOCUSED, shape(context, FILL_FOCUSED, radiusDp));
+        states.addState(StateSet.WILD_CARD, shape(context, FILL_IDLE, radiusDp));
         return states;
     }
 
-    private static Drawable shape(Context context, int color) {
+    private static Drawable shape(Context context, int color, int radiusDp) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
-        shape.setCornerRadius(dp(context, 8));
+        shape.setCornerRadius(dp(context, radiusDp));
         return shape;
     }
 }

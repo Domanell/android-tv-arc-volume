@@ -2,6 +2,7 @@ package io.github.domanell.arcvolume;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -78,7 +79,7 @@ public class MainActivity extends Activity {
         Ui.add(column, debugRow.view, Ui.GAP);
         Ui.Row aboutRow = Ui.row(this, "About",
                 v -> startActivity(new Intent(this, AboutActivity.class)));
-        aboutRow.setSummary("Version " + versionName());
+        aboutRow.setSummary("Version " + versionName(this) + ", check for updates");
         Ui.add(column, aboutRow.view, Ui.GAP);
 
         (Settings.canDrawOverlays(this) ? appearanceRow : allowRow).view.requestFocus();
@@ -188,9 +189,10 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    private String versionName() {
+    static String versionName(Context context) {
         try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0)
+                    .versionName;
         } catch (PackageManager.NameNotFoundException e) {
             return "?";
         }

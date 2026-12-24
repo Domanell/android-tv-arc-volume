@@ -39,6 +39,12 @@ final class SystemScreens {
                 Uri.parse("package:" + activity.getPackageName())));
     }
 
+    /** Opens the screen where the user allows this app to install its updates. */
+    static boolean openInstallSettings(Activity activity) {
+        return open(activity, new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + activity.getPackageName())));
+    }
+
     /** One of the {@code AUTO_START_*} values for this TV. */
     static int autoStartScreen(Context context) {
         if (new Intent(ACTION_TCL_AUTO_LAUNCH).resolveActivity(context.getPackageManager()) == null) {

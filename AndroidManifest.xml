@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Used only by "Check for updates" on the About screen. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Not granted at install. Only ADB can grant it; the debug screen then shows CEC messages (TCL TVs). -->
     <uses-permission android:name="android.permission.READ_LOGS" />
 
@@ -84,6 +87,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".UpdateButton$StatusReceiver"
+            android:exported="false" />
 
         <service
             android:name=".RestartJobService"
